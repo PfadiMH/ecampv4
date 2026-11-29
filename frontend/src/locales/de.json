@@ -378,7 +378,8 @@
       "lockButton": {
         "clickToLock": "Klicken um zu sperren",
         "clickToUnlock": "Klicken um zu entsperren",
-        "guestsCannotEdit": "Gäste können nicht bearbeiten"
+        "guestsCannotEdit": "Gäste können nicht bearbeiten",
+        "onlyMembersCanEditProgram": "Nur Leitung und Mitglieder können das Grobprogramm bearbeiten"
       }
     },
     "layout": {

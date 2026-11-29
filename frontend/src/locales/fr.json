@@ -352,7 +352,8 @@
       "lockButton": {
         "clickToLock": "Cliquer pour verrouiller",
         "clickToUnlock": "Cliquer pour déverrouiller",
-        "guestsCannotEdit": "Les invités n'ont pas le droit de modifier"
+        "guestsCannotEdit": "Les invités n'ont pas le droit de modifier",
+        "onlyMembersCanEditProgram": "Seuls la direction et les membres peuvent modifier le programme"
       }
     },
     "layout": {

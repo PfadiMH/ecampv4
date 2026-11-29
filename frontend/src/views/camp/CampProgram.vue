@@ -41,6 +41,7 @@ Show all activity schedule entries of a single period.
         v-model="editMode"
         :shake="showReminder"
         :disabled-for-guest="!canEditSchedule"
+        :message="lockMessage"
         class="mr-n1"
         @click="editMode = !editMode"
       />
@@ -226,6 +227,14 @@ export default {
           editMode: value,
         })
       },
+    },
+    // Contributors (Helfer/in) can edit camp content but not the program itself, so
+    // the generic "guests cannot edit" hint would be wrong for them.
+    lockMessage() {
+      if (this.isContributor && !this.canEditSchedule) {
+        return this.$t('components.generic.lockButton.onlyMembersCanEditProgram')
+      }
+      return null
     },
     filteredPropertiesCount() {
       return Object.values(this.filter).filter((item) =>

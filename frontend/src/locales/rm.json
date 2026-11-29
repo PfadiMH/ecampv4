@@ -224,7 +224,8 @@
       "lockButton": {
         "clickToLock": "Cliccar per bloccar",
         "clickToUnlock": "Cliccar per debloccar",
-        "guestsCannotEdit": "Giasts na pon betg modifitgar"
+        "guestsCannotEdit": "Giasts na pon betg modifitgar",
+        "onlyMembersCanEditProgram": "Mo la direcziun ed ils commembers pon modifitgar il program"
       }
     },
     "layout": {
