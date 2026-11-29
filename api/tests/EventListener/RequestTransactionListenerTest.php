@@ -11,10 +11,12 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Symfony\Bridge\Doctrine\Middleware\IdleConnection\Listener;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Event\KernelEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
+use Symfony\Component\HttpKernel\KernelEvents;
 
 use function PHPUnit\Framework\exactly;
 use function PHPUnit\Framework\never;
@@ -72,6 +74,53 @@ class RequestTransactionListenerTest extends TestCase {
                 $this->request,
                 HttpKernelInterface::MAIN_REQUEST
             )
+        );
+    }
+
+    public function testResumesTransactionRightAfterIdleConnectionsWereClosed() {
+        $idleConnectionPriority = Listener::getSubscribedEvents()[KernelEvents::REQUEST][1];
+        $requestListeners = RequestTransactionListener::getSubscribedEvents()[KernelEvents::REQUEST];
+
+        self::assertSame(['resumeTransactionAfterIdleClose', 191], $requestListeners[1]);
+        self::assertLessThan($idleConnectionPriority, $requestListeners[1][1]);
+        self::assertGreaterThan($idleConnectionPriority, $requestListeners[0][1]);
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testRestartsTransactionWhenIdleConnectionWasClosed() {
+        $this->connection->method('isTransactionActive')->willReturn(false);
+        $this->connection->method('getTransactionNestingLevel')->willReturn(1);
+        $this->connection->expects(exactly(2))->method('beginTransaction');
+        $this->connection->expects(once())->method('commit');
+        $event = new KernelEvent($this->kernel, $this->request, HttpKernelInterface::MAIN_REQUEST);
+
+        $this->requestTransactionListener->startTransaction($event);
+        $this->requestTransactionListener->resumeTransactionAfterIdleClose($event);
+        $this->requestTransactionListener->commitTransaction($event);
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testDoesNotRestartActiveTransaction() {
+        $this->connection->method('isTransactionActive')->willReturn(true);
+        $this->connection->expects(once())->method('beginTransaction');
+        $event = new KernelEvent($this->kernel, $this->request, HttpKernelInterface::MAIN_REQUEST);
+
+        $this->requestTransactionListener->startTransaction($event);
+        $this->requestTransactionListener->resumeTransactionAfterIdleClose($event);
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testResumeDoesNothingWithoutStartedTransaction() {
+        $this->connection->expects(never())->method('beginTransaction');
+
+        $this->requestTransactionListener->resumeTransactionAfterIdleClose(
+            new KernelEvent($this->kernel, $this->request, HttpKernelInterface::MAIN_REQUEST)
         );
     }
 
