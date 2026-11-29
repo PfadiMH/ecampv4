@@ -287,7 +287,8 @@
       "lockButton": {
         "clickToLock": "Clic per bloccare",
         "clickToUnlock": "Clic per sbloccare",
-        "guestsCannotEdit": "Gli ospiti non hanno il permesso di modificare"
+        "guestsCannotEdit": "Gli ospiti non hanno il permesso di modificare",
+        "onlyMembersCanEditProgram": "Solo la direzione e i membri possono modificare il programma"
       }
     },
     "layout": {

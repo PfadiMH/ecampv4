@@ -378,7 +378,8 @@
       "lockButton": {
         "clickToLock": "Click to lock",
         "clickToUnlock": "Click to unlock",
-        "guestsCannotEdit": "Guests have no permission to edit"
+        "guestsCannotEdit": "Guests have no permission to edit",
+        "onlyMembersCanEditProgram": "Only managers and members can edit the program"
       }
     },
     "layout": {

@@ -41,11 +41,11 @@ export default {
   emits: ['click'],
   computed: {
     tooltip() {
-      if (this.disabledForGuest) {
-        return this.$t('components.generic.lockButton.guestsCannotEdit')
-      }
       if (this.message) {
         return this.message
+      }
+      if (this.disabledForGuest) {
+        return this.$t('components.generic.lockButton.guestsCannotEdit')
       }
       if (!this.modelValue) {
         return this.$t('components.generic.lockButton.clickToUnlock')
