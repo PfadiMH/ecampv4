@@ -11,10 +11,12 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Symfony\Bridge\Doctrine\Middleware\IdleConnection\Listener;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Event\KernelEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
+use Symfony\Component\HttpKernel\KernelEvents;
 
 use function PHPUnit\Framework\exactly;
 use function PHPUnit\Framework\never;
@@ -43,6 +45,14 @@ class RequestTransactionListenerTest extends TestCase {
         $this->request = $this->createMock(Request::class);
 
         $this->requestTransactionListener = new RequestTransactionListener($this->entityManager, $this->logger);
+    }
+
+    public function testStartsTransactionAfterIdleConnectionsWereClosed() {
+        $idleConnectionPriority = Listener::getSubscribedEvents()[KernelEvents::REQUEST][1];
+        $startTransaction = RequestTransactionListener::getSubscribedEvents()[KernelEvents::REQUEST];
+
+        self::assertSame('startTransaction', $startTransaction[0]);
+        self::assertLessThan($idleConnectionPriority, $startTransaction[1]);
     }
 
     /**

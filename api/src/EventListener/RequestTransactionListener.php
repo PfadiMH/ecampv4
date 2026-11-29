@@ -16,6 +16,8 @@ use Symfony\Contracts\Service\ResetInterface;
  * Wraps a database transaction around all SQL statements in the whole request.
  */
 final readonly class RequestTransactionListener implements EventSubscriberInterface, ResetInterface {
+    public const START_TRANSACTION_PRIORITY = 191;
+
     private \SplStack $transactionLevelStack;
 
     public function __construct(
@@ -44,7 +46,12 @@ final readonly class RequestTransactionListener implements EventSubscriberInterf
             // - KernelEvents::RESPONSE
             //    -> Noop
 
-            KernelEvents::REQUEST => ['startTransaction', 251],
+            // Must run after Symfony's IdleConnection listener (priority 192), which
+            // closes a DB connection that was idle longer than idle_connection_ttl.
+            // In FrankenPHP worker mode that close would otherwise happen inside our
+            // freshly started transaction and drop its nesting level to 0 (500 with
+            // "Transaction starts and ends were not symmetric").
+            KernelEvents::REQUEST => ['startTransaction', self::START_TRANSACTION_PRIORITY],
             KernelEvents::RESPONSE => ['commitTransaction', 10],
             KernelEvents::EXCEPTION => ['rollbackTransaction', 11],
         ];
