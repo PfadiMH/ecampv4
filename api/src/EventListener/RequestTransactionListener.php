@@ -96,7 +96,8 @@ final readonly class RequestTransactionListener implements EventSubscriberInterf
             return;
         }
         $connection->beginTransaction();
-        $this->transactionLevelStack->top()->level = $connection->getTransactionNestingLevel();
+        $transactionLevel = (object) $this->transactionLevelStack->top();
+        $transactionLevel->level = $connection->getTransactionNestingLevel();
     }
 
     /**
