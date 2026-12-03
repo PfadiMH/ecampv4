@@ -13,9 +13,6 @@ import {
   veeValidate,
   vuetifyLoader,
 } from './plugins'
-import Toast from 'vue-toastification'
-import 'vue-toastification/dist/index.css'
-
 import { ClickOutside, Resize } from 'vuetify/directives'
 import ResizeObserver from 'v-resize-observer'
 import * as Sentry from '@sentry/vue'
@@ -25,6 +22,7 @@ import { initRefresh } from '@/plugins/auth.js'
 import { getEnv } from '@/environment.js'
 import { isChunkLoadError } from '@/helpers/chunkLoadError.js'
 import { notifyNewVersionAvailable } from '@/helpers/newVersionAvailable.js'
+import { warnAboutSelfXss } from '@/helpers/selfXssWarning.js'
 
 browserUpdate({
   required: {
@@ -82,9 +80,6 @@ app.use(vuetifyLoader)
 app.use(dayjs)
 app.use(color)
 app.use(veeValidate)
-app.use(Toast, {
-  maxToasts: 2,
-})
 app.use(router)
 app.use(i18n)
 
@@ -94,6 +89,10 @@ app.directive('resize', Resize)
 app.directive('resizeobserver', ResizeObserver.directive)
 
 app.mount('#app')
+
+if (import.meta.env.PROD) {
+  warnAboutSelfXss()
+}
 
 // noinspection JSIgnoredPromiseFromCall
 initRefresh()

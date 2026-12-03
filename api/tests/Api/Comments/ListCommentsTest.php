@@ -20,23 +20,9 @@ class ListCommentsTest extends ECampApiTestCase {
         ]);
     }
 
-    public function testListCommentsIsAllowedForLoggedInUser() {
-        /** @noRector */
-        $response = static::createClientWithCredentials()->request('GET', '/comments');
-
-        $this->assertResponseStatusCodeSame(200);
-        $this->assertJsonContains([
-            'totalItems' => 4,
-            '_embedded' => [
-                'items' => [],
-            ],
-        ]);
-        $this->assertEqualsCanonicalizing([
-            ['href' => $this->getIriFor('comment1')],
-            ['href' => $this->getIriFor('comment2')],
-            ['href' => $this->getIriFor('comment3')],
-            ['href' => $this->getIriFor('comment1anchored')],
-        ], $response->toArray()['_links']['items']);
+    public function testListCommentsWithoutFilterIsNotAllowedForLoggedInUser() {
+        static::createClientWithCredentials()->request('GET', '/comments');
+        $this->assertResponseStatusCodeSame(400);
     }
 
     public function testListCommentsSortyByCreateTime() {
@@ -52,17 +38,21 @@ class ListCommentsTest extends ECampApiTestCase {
                 'activity' => $this->getIriFor('activity1'),
             ],
             [
-                'author', 'parent', 'contentNode', 'anchorId',
+                'author',
+                'parent',
+                'contentNode',
+                'anchorId',
+                'anchorText',
             ],
             []
         )])->toArray();
 
-        $response = $client->request('GET', '/comments');
+        $response = $client->request('GET', '/comments?camp='.$this->getIriFor('camp1'));
         $items = $response->toArray()['_embedded']['items'];
 
-        $this->assertCount(5, $items);
-        $this->assertGreaterThanOrEqual($items[0]['createTime'], $items[2]['createTime']);
-        $this->assertEquals($items[4]['createTime'], $lastComment['createTime']);
+        $this->assertCount(6, $items);
+        $this->assertGreaterThanOrEqual($items[0]['createTime'], $items[4]['createTime']);
+        $this->assertEquals($items[5]['createTime'], $lastComment['createTime']);
     }
 
     public function testListCommentsFilteredByActivity() {
@@ -71,7 +61,7 @@ class ListCommentsTest extends ECampApiTestCase {
 
         $this->assertResponseStatusCodeSame(200);
         $this->assertJsonContains([
-            'totalItems' => 3,
+            'totalItems' => 2,
         ]);
     }
 
@@ -81,7 +71,7 @@ class ListCommentsTest extends ECampApiTestCase {
 
         $this->assertResponseStatusCodeSame(200);
         $this->assertJsonContains([
-            'totalItems' => 3,
+            'totalItems' => 2,
         ]);
     }
 

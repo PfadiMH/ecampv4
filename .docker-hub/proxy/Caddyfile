@@ -1,7 +1,6 @@
 # Public entrypoint for the eCamp stack on Railway.
 # Serves everything from a single origin (required by the cookie-based JWT auth):
 #   /api/*  -> api service   (prefix stripped; the API serves at root)
-#   /print* -> print service (prefix kept)
 #   /*      -> frontend service (static SPA)
 #
 # The upstreams use Railway Serverless (sleep when idle) to save cost. A request
@@ -33,14 +32,6 @@
 			# The API serves at root but is exposed under /api; tell Symfony so it
 			# generates correct absolute URLs (e.g. the OAuth/OIDC redirect_uri).
 			header_up X-Forwarded-Prefix /api
-		}
-	}
-
-	@print path /print /print/*
-	handle @print {
-		reverse_proxy {$PRINT_UPSTREAM} {
-			import wake_retry
-			header_up X-Forwarded-Proto https
 		}
 	}
 

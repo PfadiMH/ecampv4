@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { createCommentsController } from '@/components/comments/commentsController.js'
+import { commentsState, resetCommentsState } from '@/components/comments/commentsState.js'
 
 const editor = (overrides = {}) => ({
   scrollToComment: vi.fn(),
@@ -14,9 +15,12 @@ const editor = (overrides = {}) => ({
 })
 
 describe('commentsController', () => {
+  beforeEach(() => resetCommentsState())
+
   it('starts closed with no active comment or draft', () => {
     const c = createCommentsController()
-    expect(c.open).toBe(false)
+    expect(c.enabled).toBe(false)
+    expect(commentsState.open).toBe(false)
     expect(c.activeCommentId).toBe(null)
     expect(c.draft).toBe(null)
     expect(c.allAnchorIds).toEqual([])
@@ -89,7 +93,7 @@ describe('commentsController', () => {
         anchorText: 'some text',
       })
       expect(c.activeCommentId).toBe('anchor-1')
-      expect(c.open).toBe(true)
+      expect(commentsState.open).toBe(true)
     })
 
     it('beginThread replaces a previous draft the user has not typed into', () => {
@@ -114,7 +118,7 @@ describe('commentsController', () => {
       const c = createCommentsController()
       c.beginThread({ contentNodeUri: '/n/1', anchorId: 'anchor-1', anchorText: 'x' })
       c.draftHasText = true
-      c.open = false
+      commentsState.open = false
 
       const started = c.beginThread({
         contentNodeUri: '/n/2',
@@ -125,7 +129,7 @@ describe('commentsController', () => {
       expect(started).toBe(false)
       expect(c.draft.anchorId).toBe('anchor-1')
       expect(c.activeCommentId).toBe('anchor-1')
-      expect(c.open).toBe(true)
+      expect(commentsState.open).toBe(true)
     })
 
     it('cancelDraft clears the decoration and the draft state', () => {
@@ -164,7 +168,7 @@ describe('commentsController', () => {
       c.focusComment('comment-iri')
 
       expect(c.activeCommentId).toBe('comment-iri')
-      expect(c.open).toBe(true)
+      expect(commentsState.open).toBe(true)
     })
 
     it('setActive changes the active comment without forcing the panel open', () => {
@@ -172,7 +176,7 @@ describe('commentsController', () => {
       c.setActive('comment-iri')
 
       expect(c.activeCommentId).toBe('comment-iri')
-      expect(c.open).toBe(false)
+      expect(commentsState.open).toBe(false)
     })
 
     it('focusComment ignores clicks on orphaned highlights once comments are loaded', () => {
@@ -182,11 +186,11 @@ describe('commentsController', () => {
 
       c.focusComment('orphan-anchor')
       expect(c.activeCommentId).toBe(null)
-      expect(c.open).toBe(false)
+      expect(commentsState.open).toBe(false)
 
       c.focusComment('known-anchor')
       expect(c.activeCommentId).toBe('known-anchor')
-      expect(c.open).toBe(true)
+      expect(commentsState.open).toBe(true)
     })
 
     it('focusComment trusts the click while comments are still loading', () => {
@@ -194,7 +198,7 @@ describe('commentsController', () => {
       // commentsLoaded is false: we can't yet tell orphans apart, so allow it.
       c.focusComment('anchor-x')
       expect(c.activeCommentId).toBe('anchor-x')
-      expect(c.open).toBe(true)
+      expect(commentsState.open).toBe(true)
     })
   })
 

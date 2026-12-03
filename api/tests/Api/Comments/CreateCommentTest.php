@@ -50,6 +50,20 @@ class CreateCommentTest extends ECampApiTestCase {
         $this->assertJsonContains($this->getExampleReadPayload());
     }
 
+    public function testCreateCommentSetsTheCampCollaborationAsAuthor() {
+        static::createClientWithCredentials(['email' => static::$fixtures['user2member']->getEmail()])
+            ->request('POST', '/comments', ['json' => $this->getExampleWritePayload()])
+        ;
+
+        $this->assertResponseStatusCodeSame(201);
+        $this->assertJsonContains([
+            'authorDisplayName' => null,
+            '_links' => [
+                'author' => ['href' => $this->getIriFor('campCollaboration2member')],
+            ],
+        ]);
+    }
+
     public function testCreateCommentIsAllowedForManager() {
         static::createClientWithCredentials()->request('POST', '/comments', ['json' => $this->getExampleWritePayload()]);
 
@@ -164,197 +178,185 @@ class CreateCommentTest extends ECampApiTestCase {
         $this->assertJsonContains($this->getExampleReadPayload(['textHtml' => '<b>testText</b>']));
     }
 
-    public function testCreateAnchoredCommentIsAllowed() {
-        static::createClientWithCredentials()->request('POST', '/comments', ['json' => $this->getExampleWritePayload([
-            'contentNode' => $this->getIriFor('columnLayout1'),
-            'anchorId' => '7d68c4c2-db9e-465f-84ab-593c50989ad7',
-        ])]);
+    public function testCreateReply() {
+        static::createClientWithCredentials(['email' => static::$fixtures['user2member']->getEmail()])
+            ->request('POST', '/comments', ['json' => [
+                'parent' => $this->getIriFor('comment1'),
+                'textHtml' => 'A reply',
+            ]])
+        ;
 
         $this->assertResponseStatusCodeSame(201);
         $this->assertJsonContains([
-            'anchorId' => '7d68c4c2-db9e-465f-84ab-593c50989ad7',
-            '_links' => ['contentNode' => ['href' => $this->getIriFor('columnLayout1')]],
-        ]);
-    }
-
-    public function testCreateAnchoredCommentRejectsContentNodeFromOtherCamp() {
-        $response = static::createClientWithCredentials()->request('POST', '/comments', ['json' => $this->getExampleWritePayload([
-            'contentNode' => $this->getIriFor('columnLayout1camp2'),
-            'anchorId' => '7d68c4c2-db9e-465f-84ab-593c50989ad7',
-        ])]);
-
-        $this->assertResponseStatusCodeSame(422);
-        // the same-activity validation fires as well, so only assert that the
-        // same-camp violation is among them
-        $this->assertStringContainsString(
-            'contentNode: Must belong to the same camp.',
-            $response->toArray(false)['detail']
-        );
-    }
-
-    public function testCreateAnchoredCommentRejectsContentNodeFromOtherActivity() {
-        // columnLayout3 belongs to activity2, which is in the same camp
-        static::createClientWithCredentials()->request('POST', '/comments', ['json' => $this->getExampleWritePayload([
-            'contentNode' => $this->getIriFor('columnLayout3'),
-            'anchorId' => '7d68c4c2-db9e-465f-84ab-593c50989ad7',
-        ])]);
-
-        $this->assertResponseStatusCodeSame(422);
-        $this->assertJsonContains([
-            'detail' => 'contentNode: The content node must belong to the same activity as the comment.',
-        ]);
-    }
-
-    public function testCreateAnchoredCommentRejectsAnchorIdWithoutContentNode() {
-        static::createClientWithCredentials()->request('POST', '/comments', ['json' => $this->getExampleWritePayload([
-            'anchorId' => '7d68c4c2-db9e-465f-84ab-593c50989ad7',
-        ])]);
-
-        $this->assertResponseStatusCodeSame(422);
-        $this->assertJsonContains([
-            'detail' => 'contentNode: contentNode and anchorId must be set together.',
-        ]);
-    }
-
-    public function testCreateAnchoredCommentRejectsContentNodeWithoutAnchorId() {
-        static::createClientWithCredentials()->request('POST', '/comments', ['json' => $this->getExampleWritePayload([
-            'contentNode' => $this->getIriFor('columnLayout1'),
-        ])]);
-
-        $this->assertResponseStatusCodeSame(422);
-        $this->assertJsonContains([
-            'detail' => 'contentNode: contentNode and anchorId must be set together.',
-        ]);
-    }
-
-    public function testCreateAnchoredCommentStoresAnchorText() {
-        static::createClientWithCredentials()->request('POST', '/comments', ['json' => $this->getExampleWritePayload([
-            'contentNode' => $this->getIriFor('columnLayout1'),
-            'anchorId' => '7d68c4c2-db9e-465f-84ab-593c50989ad7',
-            'anchorText' => 'the sentence that was commented on',
-        ])]);
-
-        $this->assertResponseStatusCodeSame(201);
-        $this->assertJsonContains([
-            'anchorText' => 'the sentence that was commented on',
-        ]);
-    }
-
-    public function testCreateCommentValidatesAnchorTextMaxLength() {
-        static::createClientWithCredentials()->request('POST', '/comments', ['json' => $this->getExampleWritePayload([
-            'contentNode' => $this->getIriFor('columnLayout1'),
-            'anchorId' => '7d68c4c2-db9e-465f-84ab-593c50989ad7',
-            'anchorText' => str_repeat('a', 256),
-        ])]);
-
-        $this->assertResponseStatusCodeSame(422);
-        $this->assertJsonContains([
-            'violations' => [
-                [
-                    'propertyPath' => 'anchorText',
-                    'message' => 'This value is too long. It should have 255 characters or less.',
-                ],
+            'textHtml' => 'A reply',
+            '_links' => [
+                'parent' => ['href' => $this->getIriFor('comment1')],
+                'camp' => ['href' => $this->getIriFor('camp1')],
+                'activity' => ['href' => $this->getIriFor('activity1')],
+                'author' => ['href' => $this->getIriFor('campCollaboration2member')],
             ],
         ]);
     }
 
-    public function testCreateCommentValidatesAnchorIdMaxLength() {
-        static::createClientWithCredentials()->request('POST', '/comments', ['json' => $this->getExampleWritePayload([
-            'contentNode' => $this->getIriFor('columnLayout1'),
-            'anchorId' => str_repeat('a', 37),
-        ])]);
-
-        $this->assertResponseStatusCodeSame(422);
-        $this->assertJsonContains([
-            'violations' => [
-                [
-                    'propertyPath' => 'anchorId',
-                    'message' => 'This value is too long. It should have 36 characters or less.',
-                ],
-            ],
-        ]);
-    }
-
-    public function testCreateReplyIsAllowed() {
+    public function testCreateReplyMayRepeatTheAnchorOfItsParent() {
         static::createClientWithCredentials()->request('POST', '/comments', ['json' => $this->getExampleWritePayload([
             'parent' => $this->getIriFor('comment1'),
         ])]);
 
         $this->assertResponseStatusCodeSame(201);
         $this->assertJsonContains([
-            '_links' => ['parent' => ['href' => $this->getIriFor('comment1')]],
+            '_links' => [
+                'activity' => ['href' => $this->getIriFor('activity1')],
+            ],
         ]);
     }
 
-    public function testCreateReplyRejectsParentFromOtherCamp() {
-        $client = static::createClientWithCredentials();
-        $client->disableReboot();
-        // The parent must be readable: public camps no longer expose comments
-        // to outsiders. The manager belongs to both camp1 and camp2.
-        $parent = $client->request('POST', '/comments', ['json' => $this->getExampleWritePayload([
-            'camp' => $this->getIriFor('camp2'),
-            'activity' => $this->getIriFor('activity1camp2'),
-        ])])->toArray();
+    public function testCreateReplyToCampLevelComment() {
+        static::createClientWithCredentials()->request('POST', '/comments', ['json' => [
+            'parent' => $this->getIriFor('comment4resolved'),
+            'textHtml' => 'A reply',
+        ]]);
+
         $this->assertResponseStatusCodeSame(201);
-
-        $response = $client->request('POST', '/comments', ['json' => $this->getExampleWritePayload([
-            'parent' => $parent['_links']['self']['href'],
-        ])]);
-
-        $this->assertResponseStatusCodeSame(422);
-        // the same-activity validation fires as well, so only assert that the
-        // same-camp violation is among them
-        $this->assertStringContainsString(
-            'parent: Must belong to the same camp.',
-            $response->toArray(false)['detail']
-        );
+        $this->assertJsonContains([
+            '_links' => [
+                'activity' => null,
+                'parent' => ['href' => $this->getIriFor('comment4resolved')],
+                'camp' => ['href' => $this->getIriFor('camp1')],
+            ],
+        ]);
     }
 
-    public function testCreateReplyRejectsParentFromOtherActivity() {
-        // comment3 belongs to activity2, which is in the same camp
-        static::createClientWithCredentials()->request('POST', '/comments', ['json' => $this->getExampleWritePayload([
+    public function testCreateReplyToOrphanedCommentKeepsItsDescription() {
+        $parent = $this->getEntityManager()->getRepository(Comment::class)->find(static::getFixture('comment3')->getId());
+        $parent->activity = null;
+        $parent->orphanDescription = 'LS Sportolympiade';
+        $this->getEntityManager()->flush();
+
+        static::createClientWithCredentials()->request('POST', '/comments', ['json' => [
             'parent' => $this->getIriFor('comment3'),
-        ])]);
+            'textHtml' => 'A reply',
+        ]]);
 
-        $this->assertResponseStatusCodeSame(422);
-        $this->assertJsonContains([
-            'detail' => 'parent: A reply must belong to the same activity as its parent.',
-        ]);
-    }
-
-    public function testCreateReplyRejectsNestedReply() {
-        // threads are flat, like in Google Docs: replies always point at the root
-        $client = static::createClientWithCredentials();
-        // without this, the kernel reboot between the two requests would roll the
-        // database back and the created reply would not be visible to the second one
-        $client->disableReboot();
-        $reply = $client->request('POST', '/comments', ['json' => $this->getExampleWritePayload([
-            'parent' => $this->getIriFor('comment1'),
-        ])]);
         $this->assertResponseStatusCodeSame(201);
-        $replyIri = $reply->toArray()['_links']['self']['href'];
-
-        $client->request('POST', '/comments', ['json' => $this->getExampleWritePayload([
-            'parent' => $replyIri,
-        ])]);
-
-        $this->assertResponseStatusCodeSame(422);
         $this->assertJsonContains([
-            'detail' => 'parent: Replies cannot be nested. Reply to the root comment of the thread.',
+            'orphanDescription' => 'LS Sportolympiade',
         ]);
     }
 
-    public function testCreateReplyRejectsOwnAnchor() {
-        // replies inherit the anchor from the root comment of their thread
-        static::createClientWithCredentials()->request('POST', '/comments', ['json' => $this->getExampleWritePayload([
-            'parent' => $this->getIriFor('comment1'),
-            'contentNode' => $this->getIriFor('columnLayout1'),
-            'anchorId' => '7d68c4c2-db9e-465f-84ab-593c50989ad7',
-        ])]);
+    public function testCreateReplyIsNotPossibleForUnrelatedUser() {
+        static::createClientWithCredentials(['email' => static::$fixtures['user4unrelated']->getEmail()])
+            ->request('POST', '/comments', ['json' => [
+                'parent' => $this->getIriFor('comment1'),
+                'textHtml' => 'A reply',
+            ]])
+        ;
+
+        $this->assertResponseStatusCodeSame(400);
+        $this->assertJsonContains([
+            'detail' => 'Item not found for "'.$this->getIriFor('comment1').'".',
+        ]);
+    }
+
+    public function testCreateReplyIsDeniedForInactiveCollaborator() {
+        static::createClientWithCredentials(['email' => static::$fixtures['user5inactive']->getEmail()])
+            ->request('POST', '/comments', ['json' => [
+                'parent' => $this->getIriFor('comment1'),
+                'textHtml' => 'A reply',
+            ]])
+        ;
+
+        $this->assertResponseStatusCodeSame(400);
+    }
+
+    public function testCreateReplyToReplyIsNotAllowed() {
+        static::createClientWithCredentials()->request('POST', '/comments', ['json' => [
+            'parent' => $this->getIriFor('comment3reply'),
+            'textHtml' => 'A reply',
+        ]]);
 
         $this->assertResponseStatusCodeSame(422);
         $this->assertJsonContains([
-            'detail' => 'parent: Replies inherit the anchor from the root comment and cannot carry their own.',
+            'violations' => [
+                [
+                    'propertyPath' => 'parent',
+                    'message' => 'Cannot reply to a reply.',
+                ],
+            ],
+        ]);
+    }
+
+    public function testCreateReplyValidatesActivityOfParent() {
+        static::createClientWithCredentials()->request('POST', '/comments', ['json' => [
+            'activity' => $this->getIriFor('activity2'),
+            'parent' => $this->getIriFor('comment1'),
+            'textHtml' => 'A reply',
+        ]]);
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertJsonContains([
+            'violations' => [
+                [
+                    'propertyPath' => 'parent',
+                    'message' => 'Must be about the same activity as the comment it replies to.',
+                ],
+            ],
+        ]);
+    }
+
+    public function testCreateReplyWithActivityToCampLevelCommentIsNotAllowed() {
+        static::createClientWithCredentials()->request('POST', '/comments', ['json' => [
+            'activity' => $this->getIriFor('activity1'),
+            'parent' => $this->getIriFor('comment4resolved'),
+            'textHtml' => 'A reply',
+        ]]);
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertJsonContains([
+            'violations' => [
+                [
+                    'propertyPath' => 'parent',
+                    'message' => 'Must be about the same activity as the comment it replies to.',
+                ],
+            ],
+        ]);
+    }
+
+    public function testCreateReplyValidatesCampOfParent() {
+        static::createClientWithCredentials()->request('POST', '/comments', ['json' => [
+            'camp' => $this->getIriFor('camp2'),
+            'parent' => $this->getIriFor('comment4resolved'),
+            'textHtml' => 'A reply',
+        ]]);
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertJsonContains([
+            'violations' => [
+                [
+                    'propertyPath' => 'parent',
+                    'message' => 'Must belong to the same camp.',
+                ],
+            ],
+        ]);
+    }
+
+    public function testCreateCommentWithoutCampOrParentIsNotAllowed() {
+        static::createClientWithCredentials()->request('POST', '/comments', ['json' => [
+            'textHtml' => 'A comment about nothing',
+        ]]);
+
+        // without a camp, nobody is a collaborator of it
+        $this->assertResponseStatusCodeSame(403);
+    }
+
+    public function testCreateCommentRejectsResolvedInPayload() {
+        static::createClientWithCredentials()->request('POST', '/comments', ['json' => $this->getExampleWritePayload([
+            'resolved' => true,
+        ])]);
+
+        $this->assertResponseStatusCodeSame(400);
+        $this->assertJsonContains([
+            'detail' => 'Extra attributes are not allowed ("resolved" is unknown).',
         ]);
     }
 
@@ -367,8 +369,6 @@ class CreateCommentTest extends ECampApiTestCase {
                 'camp' => $this->getIriFor('camp1'),
                 'activity' => $this->getIriFor('activity1'),
             ], $attributes),
-            // author is set by the processor; parent/contentNode/anchorId/anchorText
-            // are optional fields only used for replies and inline (anchored) comments.
             ['author', 'parent', 'contentNode', 'anchorId', 'anchorText'],
             $except
         );
@@ -379,7 +379,7 @@ class CreateCommentTest extends ECampApiTestCase {
             Comment::class,
             Get::class,
             $attributes,
-            ['camp', 'activity', 'author', 'parent', 'children', 'contentNode', 'anchorId', 'anchorText', 'resolvedAt', 'resolvedBy', 'editedAt'],
+            ['camp', 'activity', 'author', 'parent', 'children', 'resolvedBy', 'authorDisplayName', 'contentNode', 'anchorId', 'anchorText'],
             $except
         );
     }

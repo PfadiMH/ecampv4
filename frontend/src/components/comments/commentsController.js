@@ -1,14 +1,18 @@
 import { reactive } from 'vue'
+import { commentsState } from '@/components/comments/commentsState.js'
 
 /**
- * Coordinates the inline-comment UI between the comments panel (Comments.vue)
- * and the rich-text editors scattered through an activity's content tree.
+ * PfadiMH fork: coordinates inline (Google-Docs-style) comments between the
+ * comments panel (upstream's CommentsPanel drawer) and the rich-text editors
+ * scattered through an activity's content tree.
  *
- * It is provided by Comments.vue and injected by:
- *  - CommentWrapper.vue, for the open/closed state of the panel, and
- *  - TiptapEditor.vue, which registers itself so the panel can highlight /
- *    scroll to an anchored thread, and which calls back when the user creates
- *    or clicks a comment highlight.
+ * A single instance (`inlineComments`, below) is used app-wide:
+ *  - InlineCommentsBridge.vue (mounted on the activity page) enables it and feeds
+ *    it the activity's anchored threads,
+ *  - TiptapEditor.vue registers itself so the panel can highlight / scroll to an
+ *    anchored thread, and calls back when the user creates or clicks a highlight,
+ *  - CommentsPanel / CommentComposer / CommentThread show the pending draft and
+ *    the quoted text of anchored threads.
  *
  * Editor APIs are kept in a non-reactive closure; only UI state is reactive.
  */
@@ -29,8 +33,9 @@ export function createCommentsController() {
   let selectionHolder = null
 
   return reactive({
-    // Whether the comments panel / drawer is open.
-    open: false,
+    // Whether inline commenting is available (an activity page with the comments
+    // feature is shown). Editors elsewhere never offer inline comments.
+    enabled: false,
     // The id of the currently focused thread (a comment self-IRI, or an anchorId
     // for a not-yet-saved draft). Used to highlight the matching text.
     activeCommentId: null,
@@ -55,7 +60,7 @@ export function createCommentsController() {
     // anchorIds whose draft was just committed but whose comment hasn't shown up
     // in the reloaded collection yet. They count as "known" so the reconcile
     // sweep doesn't strip the freshly committed mark during that window;
-    // Comments.vue clears them as soon as the matching thread arrives.
+    // InlineCommentsBridge.vue clears them as soon as the matching thread arrives.
     pendingAnchorIds: [],
     // A pending inline thread shown as a local-only editor decoration, with no
     // saved comment yet: { contentNodeUri, anchorId, anchorText }.
@@ -66,7 +71,7 @@ export function createCommentsController() {
     // Whether some editor currently holds a non-empty selection (enables the
     // "re-anchor" button on orphaned threads).
     hasSelection: false,
-    // Reloads the comments collection after a mutation. Set by Comments.vue.
+    // Reloads the comments collection after a mutation. Set by InlineCommentsBridge.vue.
     reload: () => {},
 
     registerEditor(contentNodeUri, api) {
@@ -126,7 +131,8 @@ export function createCommentsController() {
     beginThread({ contentNodeUri, anchorId, anchorText }) {
       if (this.draft && this.draftHasText) {
         this.activeCommentId = this.draft.anchorId
-        this.open = true
+        commentsState.statusFilter = 'open'
+        commentsState.open = true
         return false
       }
       if (this.draft) {
@@ -135,7 +141,8 @@ export function createCommentsController() {
       this.draft = { contentNodeUri, anchorId, anchorText }
       this.draftHasText = false
       this.activeCommentId = anchorId
-      this.open = true
+      commentsState.statusFilter = 'open'
+      commentsState.open = true
       return true
     },
     // Discard the pending draft. Its highlight is only a decoration, so the
@@ -168,7 +175,9 @@ export function createCommentsController() {
         return
       }
       this.activeCommentId = commentId
-      this.open = true
+      // a highlight can belong to a resolved thread (shown while it is active)
+      commentsState.statusFilter = 'all'
+      commentsState.open = true
     },
     setActive(commentId) {
       this.activeCommentId = commentId
@@ -216,3 +225,5 @@ export function createCommentsController() {
     },
   })
 }
+
+export const inlineComments = createCommentsController()

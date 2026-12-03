@@ -13,6 +13,7 @@ use App\Repository\UserRepository;
 use App\State\UserActivateProcessor;
 use App\State\UserCreateProcessor;
 use App\State\UserUpdateProcessor;
+use App\Validator\PwnedPasswords\NotPwnedPassword;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
@@ -48,7 +49,10 @@ use Symfony\Component\Validator\Constraints\When;
             security: 'false'
         ),
         new GetCollection(
-            security: 'false'
+            security: 'false',
+            extraProperties: [
+                'scoping_filters' => false,
+            ]
         ),
         new Post(
             normalizationContext: ['groups' => ['read', 'User:create']],
@@ -81,7 +85,7 @@ class User extends BaseEntity implements UserInterface, PasswordAuthenticatedUse
      */
     #[ApiProperty(readable: false, writable: false)]
     #[ORM\OneToMany(targetEntity: Camp::class, mappedBy: 'owner')]
-    #[ORM\OrderBy(['createTime' => 'ASC'])]
+    #[ORM\OrderBy(['createTime' => \SortDirection::Ascending])]
     public Collection $ownedCamps;
 
     /**
@@ -89,7 +93,7 @@ class User extends BaseEntity implements UserInterface, PasswordAuthenticatedUse
      */
     #[ApiProperty(readable: false, writable: false)]
     #[ORM\OneToMany(targetEntity: CampCollaboration::class, mappedBy: 'user', orphanRemoval: true)]
-    #[ORM\OrderBy(['createTime' => 'ASC'])]
+    #[ORM\OrderBy(['createTime' => \SortDirection::Ascending])]
     public Collection $collaborations;
 
     /**
@@ -144,6 +148,7 @@ class User extends BaseEntity implements UserInterface, PasswordAuthenticatedUse
     #[SerializedName('password')]
     #[Assert\NotBlank(groups: ['create'])]
     #[Assert\Length(min: 12, max: 128)]
+    #[NotPwnedPassword]
     #[ApiProperty(readable: false, writable: true, example: 'learning-by-doing-101')]
     #[Groups(['write'])]
     public ?string $plainPassword = null;
@@ -179,20 +184,11 @@ class User extends BaseEntity implements UserInterface, PasswordAuthenticatedUse
     #[ORM\JoinColumn(unique: true, nullable: false, onDelete: 'restrict')]
     public Profile $profile;
 
-    /**
-     * All comments of the user.
-     */
-    #[ApiProperty(readable: false, writable: false)]
-    #[ORM\OneToMany(targetEntity: Comment::class, mappedBy: 'author')]
-    #[ORM\OrderBy(['createTime' => 'ASC'])]
-    public Collection $comments;
-
     public function __construct() {
         parent::__construct();
         $this->ownedCamps = new ArrayCollection();
         $this->collaborations = new ArrayCollection();
         $this->userCamps = new ArrayCollection();
-        $this->comments = new ArrayCollection();
     }
 
     public function __serialize(): array {
@@ -240,25 +236,6 @@ class User extends BaseEntity implements UserInterface, PasswordAuthenticatedUse
     #[Groups(['User:create'])]
     public function getEmbeddedProfile(): Profile {
         return $this->profile;
-    }
-
-    /**
-     * Returning a salt is only needed if you are not using a modern
-     * hashing algorithm (e.g. bcrypt or sodium) in your security.yaml.
-     *
-     * @see UserInterface
-     */
-    #[ApiProperty(readable: false, writable: false)]
-    public function getSalt(): ?string {
-        return null;
-    }
-
-    /**
-     * @see UserInterface
-     */
-    #[\Deprecated]
-    public function eraseCredentials(): void {
-        $this->prepareForSerialization();
     }
 
     public function getEmail(): ?string {
