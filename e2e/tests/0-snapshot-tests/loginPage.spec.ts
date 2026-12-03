@@ -1,11 +1,10 @@
 import { test } from '@/utils/etest'
 import { expect } from '@playwright/test'
 
+// PfadiMH fork: the OIDC-only login page has no password form to screenshot
+// (upstream's baseline images show it), so only check that it renders.
 test('renders login page', async ({ loginPage }) => {
   await loginPage.open()
 
-  await loginPage.emailField.fill('averylongemail@long-domain.com')
-  await loginPage.passwordField.fill('mysupersecretpassword')
-
-  await expect(loginPage.locator).toHaveScreenshot()
+  await expect(loginPage.loginButton).toBeVisible()
 })

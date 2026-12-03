@@ -16,17 +16,14 @@ export type LoginPageFixtureType = {
   loginPage: LoginPage
 }
 
+/**
+ * PfadiMH fork: login is OIDC-only. The login page has a single SSO button that
+ * redirects to the (mock) identity provider, where the user is picked.
+ */
 export class LoginPage {
   constructor(
     private readonly _page: Page,
-    private readonly _quickLoginButton = _page.locator(
-      '[role="alert"] button:has-text("Login")'
-    ),
-    private readonly _emailField = _page.locator('form').locator('input[name="email"]'),
-    private readonly _passwordField = _page
-      .locator('form')
-      .locator('input[name="password"]'),
-    private readonly _loginButton = _page.locator('form').locator('button[type="submit"]')
+    private readonly _loginButton = _page.locator('.ec-login-button')
   ) {}
 
   @boxedStep
@@ -37,20 +34,16 @@ export class LoginPage {
 
   @boxedStep
   async loaded() {
-    await expect(this._quickLoginButton).toBeVisible()
-    await expect(this._emailField).toBeVisible()
-    await expect(this._passwordField).toBeVisible()
     await expect(this._loginButton).toBeVisible()
     return this
   }
 
   @boxedStep
-  async loginToCampList(user: string = bipiUser, password: string = 'test') {
+  async loginToCampList(user: string = bipiUser) {
     await this.loaded()
-    await this._emailField.fill(user)
-    await this._passwordField.fill(password)
-    await expect(this._loginButton).toBeEnabled({ timeout: 10_000 })
     await this._loginButton.click()
+    // On the mock provider's login page, pick the user whose email claim matches.
+    await this._page.locator(`form:has(input[value*="${user}"]) button`).click()
     const campListPage = new CampListPage(this._page)
     await campListPage.loaded()
     return campListPage
@@ -60,11 +53,7 @@ export class LoginPage {
     return this._page.locator('body')
   }
 
-  get emailField(): Locator {
-    return this._emailField
-  }
-
-  get passwordField(): Locator {
-    return this._passwordField
+  get loginButton(): Locator {
+    return this._loginButton
   }
 }

@@ -24,11 +24,9 @@ test.describe('Login test through page objects', () => {
   test('displays the login page via page objects', async ({ loginPage }) => {
     await loginPage.open()
 
-    await expect(loginPage.locator).toContainText('Login')
-    await expect(loginPage.locator).toContainText(
-      'This is the development version of eCamp v3.'
-    )
-    await expect(loginPage.locator).toContainText('Register now')
+    // OIDC-only login: no password form and no registration link
+    await expect(loginPage.loginButton).toBeVisible()
+    await expect(loginPage.locator).not.toContainText('Register now')
   })
 
   test('can login with default user via page objects', async ({ loginPage }) => {
