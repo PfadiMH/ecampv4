@@ -7,6 +7,7 @@
     @keydown.capture.meta.enter.prevent.stop="submit"
     @keydown.capture.esc="cancel"
   >
+    <CommentAnchorQuote v-if="anchor" :root="anchor" />
     <ERichtext
       v-model="textHtml"
       vee-id="textHtml"
@@ -36,7 +37,7 @@
           <v-icon icon="mdi-send-variant" />
         </v-btn>
         <v-btn
-          v-if="cancelable"
+          v-if="cancelable || anchor"
           variant="flat"
           density="comfortable"
           color="grey"
@@ -56,16 +57,20 @@
 <script>
 import ERichtext from '@/components/form/base/ERichtext.vue'
 import { serverErrorToString } from '@/helpers/serverError.js'
+import CommentAnchorQuote from '@/components/comments/CommentAnchorQuote.vue'
+import { inlineComments } from '@/components/comments/commentsController.js'
 
 export default {
   name: 'CommentComposer',
-  components: { ERichtext },
+  components: { CommentAnchorQuote, ERichtext },
   props: {
     camp: { type: Object, default: null },
     activity: { type: Object, default: null },
     parent: { type: Object, default: null },
     cancelable: { type: Boolean, default: false },
     autofocus: { type: Boolean, default: false },
+    // PfadiMH fork: pending inline-comment draft { contentNodeUri, anchorId, anchorText }
+    anchor: { type: Object, default: null },
   },
   emits: ['created', 'cancel'],
   data() {
@@ -75,8 +80,19 @@ export default {
       errorMessages: [],
     }
   },
+  watch: {
+    textHtml(value) {
+      if (this.anchor) inlineComments.draftHasText = !!value
+    },
+  },
   methods: {
     cancel(event) {
+      if (this.anchor && !this.saving) {
+        event?.stopPropagation()
+        this.textHtml = ''
+        inlineComments.cancelDraft()
+        return
+      }
       if (!this.cancelable || this.saving) return
       // keep Escape from also closing the fullscreen panel on mobile
       event?.stopPropagation()
@@ -95,8 +111,16 @@ export default {
                 textHtml: this.textHtml,
                 camp: this.camp._meta.self,
                 ...(this.activity ? { activity: this.activity._meta.self } : {}),
+                ...(this.anchor
+                  ? {
+                      contentNode: this.anchor.contentNodeUri,
+                      anchorId: this.anchor.anchorId,
+                      anchorText: this.anchor.anchorText,
+                    }
+                  : {}),
               }
         )
+        if (this.anchor) inlineComments.commitDraft()
         this.textHtml = ''
         this.$emit('created')
       } catch (e) {

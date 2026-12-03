@@ -148,6 +148,7 @@ import {
   AutoLinkKey,
 } from '@/components/form/tiptap/AutoLinkDecoration.js'
 import { CommentMark, findSnippetRanges } from '@/components/form/tiptap/CommentMark.js'
+import { inlineComments } from '@/components/comments/commentsController.js'
 import { randomUuid } from '@/helpers/randomUuid.js'
 import { isTextSelection } from '@tiptap/core'
 
@@ -163,10 +164,10 @@ export default {
     BubbleMenu,
   },
   inject: {
-    // Provided by the Comments panel (Comments.vue) when the comments feature is
-    // active. Absent (null) for editors outside an activity's comment context,
-    // e.g. the comment composer itself or plain richtext fields.
-    commentsController: { default: null },
+    // PfadiMH fork: the app-wide inline-comments controller. Inline commenting is
+    // only offered while it is enabled (an activity page) and this editor edits a
+    // content node (commentContentNodeUri set).
+    commentsController: { default: () => inlineComments },
   },
   props: {
     modelValue: {
@@ -307,7 +308,7 @@ export default {
   },
   computed: {
     commentsActive() {
-      return !!this.commentContentNodeUri && !!this.commentsController
+      return !!this.commentContentNodeUri && !!this.commentsController?.enabled
     },
     activeAnchorId() {
       return this.commentsController?.activeAnchorId ?? null

@@ -87,8 +87,11 @@
       <v-divider />
       <CommentComposer
         v-if="commentsState.open && commentsState.statusFilter !== 'resolved'"
+        :key="inlineComments.draft?.anchorId ?? 'composer'"
         :camp="camp"
         :activity="activity"
+        :anchor="inlineComments.draft"
+        :autofocus="!!inlineComments.draft"
         class="pa-3"
         @created="reloadAndScrollToBottom"
       />
@@ -108,6 +111,7 @@ import {
   resetCommentsState,
 } from '@/components/comments/commentsState.js'
 import { scopedComments, isResolved } from '@/components/comments/commentHelpers.js'
+import { inlineComments } from '@/components/comments/commentsController.js'
 import { campRoleMixin } from '@/mixins/campRoleMixin.js'
 import { activityFromRoute, campFromRoute } from '@/router.js'
 
@@ -123,7 +127,7 @@ export default {
   },
   mixins: [campRoleMixin],
   data() {
-    return { commentsState }
+    return { commentsState, inlineComments }
   },
   computed: {
     camp() {
@@ -204,6 +208,10 @@ export default {
   watch: {
     'commentsState.open'(open) {
       if (!open) clearActivityFilter()
+      // PfadiMH fork: closing the panel drops an inline draft nobody typed into
+      if (!open && inlineComments.draft && !inlineComments.draftHasText) {
+        inlineComments.cancelDraft()
+      }
     },
     '$route.params.campId'() {
       resetCommentsState()

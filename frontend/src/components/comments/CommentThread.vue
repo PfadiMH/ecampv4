@@ -1,5 +1,10 @@
 <template>
-  <section class="ec-comment-thread" data-testid="comment-thread">
+  <section
+    class="ec-comment-thread"
+    :class="{ 'ec-comment-thread--active': isActiveAnchor }"
+    data-testid="comment-thread"
+  >
+    <CommentAnchorQuote v-if="root.anchorId" :root="root" />
     <CommentCard
       :comment="root"
       :show-context="showContext"
@@ -107,7 +112,9 @@
 </template>
 
 <script>
+import CommentAnchorQuote from '@/components/comments/CommentAnchorQuote.vue'
 import CommentCard from '@/components/comments/CommentCard.vue'
+import { inlineComments } from '@/components/comments/commentsController.js'
 import CommentComposer from '@/components/comments/CommentComposer.vue'
 import CommentTime from '@/components/comments/CommentTime.vue'
 import campCollaborationDisplayName from '@/helpers/campCollaborationDisplayName.js'
@@ -118,7 +125,7 @@ const REMOVAL_INTERVAL = 60
 
 export default {
   name: 'CommentThread',
-  components: { CommentCard, CommentComposer, CommentTime },
+  components: { CommentAnchorQuote, CommentCard, CommentComposer, CommentTime },
   props: {
     root: { type: Object, required: true },
     camp: { type: Object, default: null },
@@ -137,6 +144,10 @@ export default {
     }
   },
   computed: {
+    // PfadiMH fork: the thread whose highlight was clicked in the activity
+    isActiveAnchor() {
+      return !!this.root.anchorId && inlineComments.activeAnchorId === this.root.anchorId
+    },
     hasRepliesByOthers() {
       const rootAuthor = this.authorOf(this.root)
       return this.replies.some(
@@ -155,6 +166,11 @@ export default {
       return this.resolved
         ? this.$t('components.comments.commentThread.reopen')
         : this.$t('components.comments.commentThread.resolve')
+    },
+  },
+  watch: {
+    isActiveAnchor(active) {
+      if (active) this.$el?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
     },
   },
   beforeUnmount() {
@@ -216,6 +232,12 @@ export default {
 </script>
 
 <style scoped>
+.ec-comment-thread--active {
+  outline: 2px solid rgb(var(--v-theme-warning));
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
 .ec-comment-thread {
   --ec-guide-offset: 12px;
   --ec-guide-width: 2px;
