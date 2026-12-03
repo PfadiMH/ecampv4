@@ -2,168 +2,194 @@
 
 namespace App\Tests\Api\Comments;
 
+use App\Entity\Comment;
 use App\Tests\Api\ECampApiTestCase;
 
 /**
  * @internal
  */
 class UpdateCommentTest extends ECampApiTestCase {
-    public function testResolveCommentIsDeniedForAnonymousUser() {
+    public function testPatchCommentIsDeniedForAnonymousUser() {
         $comment = static::getFixture('comment1');
-        static::createBasicClient()->request('PATCH', '/comments/'.$comment->getId(), [
-            'json' => ['resolved' => true],
-            'headers' => ['Content-Type' => 'application/merge-patch+json'],
-        ]);
+        static::createBasicClient()->request('PATCH', '/comments/'.$comment->getId(), ['json' => [
+            'resolved' => true,
+        ], 'headers' => ['Content-Type' => 'application/merge-patch+json']]);
 
         $this->assertResponseStatusCodeSame(401);
+        $this->assertJsonContains([
+            'code' => 401,
+            'message' => 'JWT Token not found',
+        ]);
     }
 
-    public function testResolveCommentIsDeniedForUnrelatedUser() {
+    public function testPatchCommentIsDeniedForUnrelatedUser() {
         $comment = static::getFixture('comment1');
         static::createClientWithCredentials(['email' => static::$fixtures['user4unrelated']->getEmail()])
-            ->request('PATCH', '/comments/'.$comment->getId(), [
-                'json' => ['resolved' => true],
-                'headers' => ['Content-Type' => 'application/merge-patch+json'],
-            ])
+            ->request('PATCH', '/comments/'.$comment->getId(), ['json' => [
+                'resolved' => true,
+            ], 'headers' => ['Content-Type' => 'application/merge-patch+json']])
         ;
 
         $this->assertResponseStatusCodeSame(404);
+        $this->assertJsonContains([
+            'title' => 'An error occurred',
+            'detail' => 'Not Found',
+        ]);
+        $this->assertNull($this->getEntityManager()->getRepository(Comment::class)->find($comment->getId())->resolvedAt);
     }
 
-    public function testResolveCommentIsAllowedForCollaborator() {
+    public function testPatchCommentIsDeniedForInactiveCollaborator() {
         $comment = static::getFixture('comment1');
-        $response = static::createClientWithCredentials(['email' => static::$fixtures['user2member']->getEmail()])
-            ->request('PATCH', '/comments/'.$comment->getId(), [
-                'json' => ['resolved' => true],
-                'headers' => ['Content-Type' => 'application/merge-patch+json'],
-            ])
+        static::createClientWithCredentials(['email' => static::$fixtures['user5inactive']->getEmail()])
+            ->request('PATCH', '/comments/'.$comment->getId(), ['json' => [
+                'resolved' => true,
+            ], 'headers' => ['Content-Type' => 'application/merge-patch+json']])
+        ;
+
+        $this->assertResponseStatusCodeSame(404);
+        $this->assertJsonContains([
+            'title' => 'An error occurred',
+            'detail' => 'Not Found',
+        ]);
+    }
+
+    public function testResolveCommentIsAllowedForGuest() {
+        $comment = static::getFixture('comment1');
+        static::createClientWithCredentials(['email' => static::$fixtures['user3guest']->getEmail()])
+            ->request('PATCH', '/comments/'.$comment->getId(), ['json' => [
+                'resolved' => true,
+            ], 'headers' => ['Content-Type' => 'application/merge-patch+json']])
         ;
 
         $this->assertResponseStatusCodeSame(200);
         $this->assertJsonContains([
-            'id' => $comment->getId(),
-            '_links' => ['resolvedBy' => ['href' => $this->getIriFor('user2member')]],
+            '_links' => [
+                'resolvedBy' => ['href' => $this->getIriFor('campCollaboration3guest')],
+            ],
+        ]);
+    }
+
+    public function testResolveCommentIsAllowedForMember() {
+        $comment = static::getFixture('comment1');
+        $response = static::createClientWithCredentials(['email' => static::$fixtures['user2member']->getEmail()])
+            ->request('PATCH', '/comments/'.$comment->getId(), ['json' => [
+                'resolved' => true,
+            ], 'headers' => ['Content-Type' => 'application/merge-patch+json']])
+        ;
+
+        $this->assertResponseStatusCodeSame(200);
+        $this->assertJsonContains([
+            '_links' => [
+                'resolvedBy' => ['href' => $this->getIriFor('campCollaboration2member')],
+            ],
+        ]);
+        $this->assertNotNull($response->toArray()['resolvedAt']);
+        $this->assertArrayNotHasKey('resolved', $response->toArray());
+    }
+
+    public function testResolveCommentIsAllowedForManager() {
+        $comment = static::getFixture('comment1');
+        $response = static::createClientWithCredentials()->request('PATCH', '/comments/'.$comment->getId(), ['json' => [
+            'resolved' => true,
+        ], 'headers' => ['Content-Type' => 'application/merge-patch+json']]);
+
+        $this->assertResponseStatusCodeSame(200);
+        $this->assertJsonContains([
+            '_links' => [
+                'resolvedBy' => ['href' => $this->getIriFor('campCollaboration1manager')],
+            ],
         ]);
         $this->assertNotNull($response->toArray()['resolvedAt']);
     }
 
-    public function testReopenResolvedCommentClearsResolveFields() {
-        $comment = static::getFixture('comment1');
-        $client = static::createClientWithCredentials(['email' => static::$fixtures['user2member']->getEmail()]);
-
-        $client->request('PATCH', '/comments/'.$comment->getId(), [
-            'json' => ['resolved' => true],
-            'headers' => ['Content-Type' => 'application/merge-patch+json'],
-        ]);
-        $this->assertResponseStatusCodeSame(200);
-
-        $client->request('PATCH', '/comments/'.$comment->getId(), [
-            'json' => ['resolved' => false],
-            'headers' => ['Content-Type' => 'application/merge-patch+json'],
-        ]);
-        $this->assertResponseStatusCodeSame(200);
-        $this->assertJsonContains([
-            'resolvedAt' => null,
-            '_links' => ['resolvedBy' => null],
-        ]);
-    }
-
-    public function testResolveDoesNotMarkCommentAsEdited() {
-        $comment = static::getFixture('comment1');
-        $response = static::createClientWithCredentials(['email' => static::$fixtures['user2member']->getEmail()])
-            ->request('PATCH', '/comments/'.$comment->getId(), [
-                'json' => ['resolved' => true],
-                'headers' => ['Content-Type' => 'application/merge-patch+json'],
-            ])
-        ;
-
-        $this->assertResponseStatusCodeSame(200);
-        $this->assertNull($response->toArray()['editedAt']);
-    }
-
-    public function testPatchTextHtmlIsAllowedForAuthorAndMarksCommentAsEdited() {
-        $comment = static::getFixture('comment1');
-        $response = static::createClientWithCredentials()->request('PATCH', '/comments/'.$comment->getId(), [
-            'json' => ['textHtml' => 'better wording'],
-            'headers' => ['Content-Type' => 'application/merge-patch+json'],
-        ]);
-
-        $this->assertResponseStatusCodeSame(200);
-        $this->assertJsonContains(['textHtml' => 'better wording']);
-        $this->assertNotNull($response->toArray()['editedAt']);
-    }
-
-    public function testPatchWithUnchangedTextHtmlDoesNotMarkCommentAsEdited() {
-        $comment = static::getFixture('comment1');
-        $response = static::createClientWithCredentials()->request('PATCH', '/comments/'.$comment->getId(), [
-            'json' => ['textHtml' => $comment->textHtml],
-            'headers' => ['Content-Type' => 'application/merge-patch+json'],
-        ]);
-
-        $this->assertResponseStatusCodeSame(200);
-        $this->assertNull($response->toArray()['editedAt']);
-    }
-
-    public function testPatchTextHtmlFiltersMaliciousHtml() {
-        $comment = static::getFixture('comment1');
-        static::createClientWithCredentials()->request('PATCH', '/comments/'.$comment->getId(), [
-            'json' => ['textHtml' => '<b>testText</b><script>alert(1)</script>'],
-            'headers' => ['Content-Type' => 'application/merge-patch+json'],
-        ]);
-
-        $this->assertResponseStatusCodeSame(200);
-        $this->assertJsonContains(['textHtml' => '<b>testText</b>']);
-    }
-
-    public function testPatchAnchorIsAllowedForNonAuthorCollaborator() {
-        // re-anchoring an orphaned thread: any collaborator may attach the thread
-        // to a (new) content node and refresh the anchorText snapshot
-        $comment = static::getFixture('comment1anchored');
-        static::createClientWithCredentials(['email' => static::$fixtures['user2member']->getEmail()])
-            ->request('PATCH', '/comments/'.$comment->getId(), [
-                'json' => [
-                    'contentNode' => $this->getIriFor('columnLayout1'),
-                    'anchorText' => 'newly selected text',
-                ],
-                'headers' => ['Content-Type' => 'application/merge-patch+json'],
-            ])
-        ;
+    public function testResolveCommentAgainKeepsTheOriginalResolver() {
+        $comment = static::getFixture('comment4resolved');
+        $response = static::createClientWithCredentials()->request('PATCH', '/comments/'.$comment->getId(), ['json' => [
+            'resolved' => true,
+        ], 'headers' => ['Content-Type' => 'application/merge-patch+json']]);
 
         $this->assertResponseStatusCodeSame(200);
         $this->assertJsonContains([
-            'anchorText' => 'newly selected text',
-            '_links' => ['contentNode' => ['href' => $this->getIriFor('columnLayout1')]],
+            '_links' => [
+                'resolvedBy' => ['href' => $this->getIriFor('campCollaboration2member')],
+            ],
         ]);
+        $this->assertEquals(
+            $comment->resolvedAt->getTimestamp(),
+            (new \DateTime($response->toArray()['resolvedAt']))->getTimestamp()
+        );
     }
 
-    public function testPatchAnchorRejectsContentNodeFromOtherActivity() {
-        $comment = static::getFixture('comment1anchored');
-        static::createClientWithCredentials()->request('PATCH', '/comments/'.$comment->getId(), [
-            'json' => ['contentNode' => $this->getIriFor('columnLayout3')],
-            'headers' => ['Content-Type' => 'application/merge-patch+json'],
-        ]);
+    public function testReopenComment() {
+        $comment = static::getFixture('comment4resolved');
+        $response = static::createClientWithCredentials()->request('PATCH', '/comments/'.$comment->getId(), ['json' => [
+            'resolved' => false,
+        ], 'headers' => ['Content-Type' => 'application/merge-patch+json']]);
+
+        $this->assertResponseStatusCodeSame(200);
+        $this->assertNull($response->toArray()['resolvedAt']);
+        $this->assertNull($response->toArray()['_links']['resolvedBy']);
+
+        $comment = $this->getEntityManager()->getRepository(Comment::class)->find($comment->getId());
+        $this->assertNull($comment->resolvedAt);
+        $this->assertNull($comment->resolvedBy);
+    }
+
+    public function testResolveReplyIsNotAllowed() {
+        $comment = static::getFixture('comment3reply');
+        static::createClientWithCredentials()->request('PATCH', '/comments/'.$comment->getId(), ['json' => [
+            'resolved' => true,
+        ], 'headers' => ['Content-Type' => 'application/merge-patch+json']]);
 
         $this->assertResponseStatusCodeSame(422);
         $this->assertJsonContains([
-            'detail' => 'contentNode: The content node must belong to the same activity as the comment.',
+            'violations' => [
+                [
+                    'propertyPath' => 'resolved',
+                    'message' => 'Only the root comment of a thread can be resolved.',
+                ],
+            ],
+        ]);
+        $this->assertNull($this->getEntityManager()->getRepository(Comment::class)->find($comment->getId())->resolvedAt);
+    }
+
+    public function testPatchCommentTextIsNotAllowed() {
+        $comment = static::getFixture('comment1');
+        static::createClientWithCredentials()->request('PATCH', '/comments/'.$comment->getId(), ['json' => [
+            'textHtml' => 'hacked',
+        ], 'headers' => ['Content-Type' => 'application/merge-patch+json']]);
+
+        $this->assertResponseStatusCodeSame(400);
+        $this->assertJsonContains([
+            'detail' => 'Extra attributes are not allowed ("textHtml" is unknown).',
+        ]);
+        $this->assertEquals(
+            $comment->textHtml,
+            $this->getEntityManager()->getRepository(Comment::class)->find($comment->getId())->textHtml
+        );
+    }
+
+    public function testPatchCommentParentIsNotAllowed() {
+        $comment = static::getFixture('comment2');
+        static::createClientWithCredentials()->request('PATCH', '/comments/'.$comment->getId(), ['json' => [
+            'parent' => $this->getIriFor('comment1'),
+        ], 'headers' => ['Content-Type' => 'application/merge-patch+json']]);
+
+        $this->assertResponseStatusCodeSame(400);
+        $this->assertJsonContains([
+            'detail' => 'Extra attributes are not allowed ("parent" is unknown).',
         ]);
     }
 
-    public function testPatchTextHtmlIsDeniedForNonAuthor() {
-        // user2member is a collaborator (and may resolve), but only the author
-        // may change the comment text
+    public function testPatchCommentResolvedAtIsNotAllowed() {
         $comment = static::getFixture('comment1');
-        static::createClientWithCredentials(['email' => static::$fixtures['user2member']->getEmail()])
-            ->request('PATCH', '/comments/'.$comment->getId(), [
-                'json' => ['textHtml' => 'hijacked'],
-                'headers' => ['Content-Type' => 'application/merge-patch+json'],
-            ])
-        ;
+        static::createClientWithCredentials()->request('PATCH', '/comments/'.$comment->getId(), ['json' => [
+            'resolvedAt' => '2023-05-01T12:00:00+00:00',
+        ], 'headers' => ['Content-Type' => 'application/merge-patch+json']]);
 
-        $this->assertResponseStatusCodeSame(403);
+        $this->assertResponseStatusCodeSame(400);
         $this->assertJsonContains([
-            'title' => 'An error occurred',
-            'detail' => 'Access Denied.',
+            'detail' => 'Extra attributes are not allowed ("resolvedAt" is unknown).',
         ]);
     }
 }

@@ -85,7 +85,7 @@ import { contentNodeMixin } from '@/mixins/contentNodeMixin.js'
 
 import { errorToMultiLineToast } from '@/components/toast/toasts'
 import StoryboardSortable from '@/components/activity/content/storyboard/StoryboardSortable.vue'
-import { useToast } from 'vue-toastification'
+import { useToast } from '@/components/toast/useToast.js'
 import { randomUuid } from '@/helpers/randomUuid.js'
 
 export default {

@@ -2,8 +2,7 @@
 
 namespace App\Entity;
 
-use ApiPlatform\Doctrine\Orm\Filter\SearchFilter;
-use ApiPlatform\Metadata\ApiFilter;
+use ApiPlatform\Doctrine\Orm\Filter\IriFilter;
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
@@ -12,13 +11,16 @@ use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Link;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
+use ApiPlatform\Metadata\QueryParameter;
 use App\InputFilter;
 use App\Repository\CommentRepository;
 use App\State\CommentCreateProcessor;
 use App\State\CommentUpdateProcessor;
 use App\Validator\AssertBelongsToSameCamp;
+use App\Validator\Comment\AssertSameAnchorAsParent;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -33,21 +35,25 @@ use Symfony\Component\Validator\Constraints as Assert;
             security: 'is_granted("CAMP_COLLABORATOR", object)',
         ),
         new Patch(
-            // Used to resolve / reopen a comment thread (any collaborator, mirroring
-            // Google-Docs-style "resolve" behaviour) and to edit the comment text
-            // (author only, enforced post-denormalization).
             denormalizationContext: ['groups' => ['update']],
             security: 'is_granted("CAMP_COLLABORATOR", object)',
-            securityPostDenormalize: 'object.author === user or object.textHtml === previous_object.textHtml',
             processor: CommentUpdateProcessor::class,
         ),
         new Delete(
-            // The author may delete their own comment; camp managers may moderate
-            // (delete anyone's), like a document owner in Google Docs.
-            security: 'object.author === user or is_granted("CAMP_MANAGER", object)',
+            // PfadiMH fork: camp managers may also delete (moderate) comments of others
+            security: '(object.author !== null and object.author.user === user) or is_granted("CAMP_MANAGER", object)',
+            validationContext: ['groups' => ['delete']],
+            validate: true,
         ),
         new GetCollection(
-            security: 'is_authenticated()'
+            security: 'is_authenticated()',
+            parameters: [
+                'camp' => new QueryParameter(filter: new IriFilter()),
+                'activity' => new QueryParameter(filter: new IriFilter()),
+            ],
+            extraProperties: [
+                'scoping_filters' => ['camp', 'activity'],
+            ]
         ),
         new Post(
             denormalizationContext: ['groups' => ['create', 'write']],
@@ -68,16 +74,22 @@ use Symfony\Component\Validator\Constraints as Assert;
     ],
     normalizationContext: ['groups' => ['read']],
     denormalizationContext: ['groups' => ['write']],
-    order: ['createTime' => 'ASC'],
+    order: ['createTime' => \SortDirection::Ascending],
 )]
-#[ApiFilter(filterClass: SearchFilter::class, properties: ['camp', 'activity'])]
 #[ORM\Entity(repositoryClass: CommentRepository::class)]
 class Comment extends BaseEntity implements BelongsToCampInterface {
     public const ACTIVITY_SUBRESOURCE_URI_TEMPLATE = '/activities/{activityId}/comments{._format}';
 
     /**
-     * The camp this comment belongs to.
+     * What a comment can be about. A reply always shares these with the root of its thread.
      */
+    public const ANCHOR_FIELDS = ['activity'];
+
+    /**
+     * The camp this comment belongs to. Can be left out on a reply, which always belongs to
+     * the camp of the comment it replies to.
+     */
+    #[Assert\DisableAutoMapping] // a reply takes its camp from its parent, see getCamp()
     #[ApiProperty(example: '/camps/1a2b3c4d')]
     #[Groups(['read', 'create'])]
     #[ORM\ManyToOne(targetEntity: Camp::class, inversedBy: 'comments')]
@@ -85,7 +97,8 @@ class Comment extends BaseEntity implements BelongsToCampInterface {
     public ?Camp $camp = null;
 
     /**
-     * The activity this comment belongs to.
+     * The activity this comment belongs to. If the comment is a reply, this is automatically
+     * inherited from the replied comment.
      */
     #[AssertBelongsToSameCamp]
     #[ApiProperty(example: '/activities/1a2b3c4d')]
@@ -95,14 +108,54 @@ class Comment extends BaseEntity implements BelongsToCampInterface {
     public ?Activity $activity = null;
 
     /**
-     * The author of the comment.
+     * The comment this one replies to, or null if it starts a thread. Threads are flat, so
+     * a reply always points at the root comment of its thread.
+     */
+    #[AssertBelongsToSameCamp]
+    #[AssertSameAnchorAsParent]
+    #[Assert\Expression('value === null or value.parent === null', 'Cannot reply to a reply.')]
+    #[ApiProperty(example: '/comments/1a2b3c4d')]
+    #[Groups(['read', 'create'])]
+    #[ORM\ManyToOne(targetEntity: self::class, inversedBy: 'children')]
+    #[ORM\JoinColumn(nullable: true)]
+    public ?Comment $parent = null;
+
+    /**
+     * The replies to this comment, oldest first. Always empty on a reply. Deleting a comment
+     * also deletes its replies.
+     *
+     * @var Collection<int, Comment>
+     */
+    #[Assert\Expression(
+        '!this.hasRepliesByOthers()',
+        'It\'s not possible to delete a comment as long as other people have replied to it.',
+        groups: ['delete']
+    )]
+    #[ApiProperty(writable: false, example: '["/comments/1a2b3c4d"]')]
+    #[Groups(['read'])]
+    #[ORM\OneToMany(targetEntity: self::class, mappedBy: 'parent', cascade: ['remove'])]
+    #[ORM\OrderBy(['createTime' => \SortDirection::Ascending])]
+    public Collection $children;
+
+    /**
+     * The camp collaboration of the person who wrote the comment. Null once that person is
+     * removed completely from the camp.
      */
     #[Assert\DisableAutoMapping] // avoids validation error when author is null in payload
-    #[ApiProperty(writable: false, example: '/users/1a2b3c4d')]
+    #[ApiProperty(writable: false, example: '/camp_collaborations/1a2b3c4d')]
     #[Groups(['read', 'create'])]
-    #[ORM\ManyToOne(targetEntity: User::class, inversedBy: 'comments')]
-    #[ORM\JoinColumn(nullable: false, onDelete: 'cascade')]
-    public ?User $author = null;
+    #[ORM\ManyToOne(targetEntity: CampCollaboration::class)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'set null')]
+    public ?CampCollaboration $author = null;
+
+    /**
+     * The display name of the author, saved when they were removed completely from the
+     * camp. Null as long as the author is still part of the camp.
+     */
+    #[ApiProperty(writable: false, example: 'Bi-Pi')]
+    #[Groups(['read'])]
+    #[ORM\Column(type: 'text', nullable: true)]
+    public ?string $authorDisplayName = null;
 
     /**
      * The actual comment.
@@ -112,128 +165,9 @@ class Comment extends BaseEntity implements BelongsToCampInterface {
     #[Assert\NotBlank]
     #[Assert\Length(max: 1024)]
     #[ApiProperty(example: 'This activity is great!')]
-    #[Groups(['read', 'create', 'update'])]
+    #[Groups(['read', 'create'])]
     #[ORM\Column(type: 'text', nullable: false)]
     public ?string $textHtml = null;
-
-    /**
-     * The parent comment, when this comment is a reply in a thread.
-     * Root comments of a thread (and plain activity-level comments) have no parent.
-     * Threads are flat: replies always point at the root comment, and only the
-     * root carries the anchor (replies inherit it).
-     */
-    #[AssertBelongsToSameCamp]
-    #[Assert\Expression(
-        'this.parent === null or this.parent.parent === null',
-        message: 'Replies cannot be nested. Reply to the root comment of the thread.',
-    )]
-    #[Assert\Expression(
-        'this.parent === null or this.parent.activity === this.activity',
-        message: 'A reply must belong to the same activity as its parent.',
-    )]
-    #[Assert\Expression(
-        'this.parent === null or (this.anchorId === null and this.contentNode === null)',
-        message: 'Replies inherit the anchor from the root comment and cannot carry their own.',
-    )]
-    #[ApiProperty(example: '/comments/1a2b3c4d')]
-    #[Groups(['read', 'create'])]
-    #[ORM\ManyToOne(targetEntity: self::class, inversedBy: 'children')]
-    #[ORM\JoinColumn(nullable: true, onDelete: 'cascade')]
-    public ?Comment $parent = null;
-
-    /**
-     * The replies left on this comment.
-     *
-     * @var Collection<int, Comment>
-     */
-    #[ApiProperty(writable: false, example: '["/comments/1a2b3c4d"]')]
-    #[Groups(['read'])]
-    #[ORM\OneToMany(targetEntity: self::class, mappedBy: 'parent')]
-    #[ORM\OrderBy(['createTime' => 'ASC'])]
-    public Collection $children;
-
-    /**
-     * The content node this comment is anchored to, for inline (Google-Docs-style)
-     * comments. Null for plain activity-level comments. Only set on the root comment
-     * of a thread; replies inherit the anchor from their parent.
-     */
-    #[AssertBelongsToSameCamp]
-    #[Assert\Expression(
-        'this.contentNode === null or this.activity === null or this.contentNode.root === this.activity.rootContentNode',
-        message: 'The content node must belong to the same activity as the comment.',
-    )]
-    #[Assert\Expression(
-        '(this.contentNode === null) === (this.anchorId === null)',
-        message: 'contentNode and anchorId must be set together.',
-    )]
-    #[ApiProperty(example: '/content_node/single_texts/1a2b3c4d')]
-    // Updatable so an orphaned thread can be re-anchored, possibly to a
-    // different content node of the same activity.
-    #[Groups(['read', 'create', 'update'])]
-    #[ORM\ManyToOne(targetEntity: ContentNode::class)]
-    #[ORM\JoinColumn(nullable: true, onDelete: 'cascade')]
-    public ?ContentNode $contentNode = null;
-
-    /**
-     * The id of the TipTap comment mark (span[data-comment-id]) in the content node's
-     * rich text that anchors this thread. Null for plain activity-level comments.
-     */
-    #[Assert\Length(max: 36)]
-    #[ApiProperty(example: 'c1a2b3c4d5e6')]
-    #[Groups(['read', 'create'])]
-    #[ORM\Column(type: 'string', length: 36, nullable: true)]
-    public ?string $anchorId = null;
-
-    /**
-     * A plain-text snapshot of the text this thread was anchored to, taken when the
-     * comment was created. Shown as a quote in the comments panel and used to
-     * re-anchor the thread when its mark got lost (e.g. through concurrent edits).
-     * Null for plain activity-level comments and replies.
-     */
-    #[InputFilter\Trim]
-    #[InputFilter\CleanText]
-    #[Assert\Length(max: 255)]
-    #[ApiProperty(example: 'the sentence that was commented on')]
-    // Updatable so re-anchoring a thread can refresh the snapshot of its text.
-    #[Groups(['read', 'create', 'update'])]
-    #[ORM\Column(type: 'text', nullable: true)]
-    public ?string $anchorText = null;
-
-    /**
-     * When the thread was resolved, or null if it is still open.
-     */
-    #[ApiProperty(writable: false, example: '2022-01-01T00:00:00+00:00')]
-    #[Groups(['read'])]
-    #[ORM\Column(type: 'datetime', nullable: true)]
-    public ?\DateTimeInterface $resolvedAt = null;
-
-    /**
-     * The user who resolved the thread, or null if it is still open.
-     */
-    #[Assert\DisableAutoMapping]
-    #[ApiProperty(writable: false, example: '/users/1a2b3c4d')]
-    #[Groups(['read'])]
-    #[ORM\ManyToOne(targetEntity: User::class)]
-    #[ORM\JoinColumn(nullable: true, onDelete: 'set null')]
-    public ?User $resolvedBy = null;
-
-    /**
-     * Virtual, write-only flag used to resolve (true) or reopen (false) a thread
-     * via PATCH. The CommentUpdateProcessor translates it into resolvedAt/resolvedBy.
-     */
-    #[ApiProperty(readable: false, example: true)]
-    #[Groups(['update'])]
-    public ?bool $resolved = null;
-
-    /**
-     * When the comment text was last edited after posting, or null if never.
-     * Maintained by the CommentUpdateProcessor; the generic updateTime is not
-     * usable for this because resolving a thread also bumps it.
-     */
-    #[ApiProperty(writable: false, example: '2022-01-02T00:00:00+00:00')]
-    #[Groups(['read'])]
-    #[ORM\Column(type: 'datetime', nullable: true)]
-    public ?\DateTimeInterface $editedAt = null;
 
     /**
      * Persisted description of the context where the comment was originally written. Only
@@ -248,18 +182,110 @@ class Comment extends BaseEntity implements BelongsToCampInterface {
     #[ORM\Column(type: 'text', nullable: true)]
     public ?string $orphanDescription = null;
 
+    /**
+     * When the thread was resolved. Null if the comment is a reply or if the thread is
+     * still open.
+     */
+    /**
+     * PfadiMH fork: inline (Google-Docs-style) comments. The content node whose rich
+     * text carries the TipTap comment mark that anchors this thread. Null for plain
+     * activity-level comments. Only set on the root comment of a thread.
+     */
+    #[AssertBelongsToSameCamp]
+    #[Assert\Expression(
+        'this.contentNode === null or this.activity === null or this.contentNode.root === this.activity.rootContentNode',
+        message: 'The content node must belong to the same activity as the comment.',
+    )]
+    #[Assert\Expression(
+        '(this.contentNode === null) === (this.anchorId === null)',
+        message: 'contentNode and anchorId must be set together.',
+    )]
+    #[Assert\Expression(
+        'this.parent === null or (this.anchorId === null and this.contentNode === null)',
+        message: 'Only the root comment of a thread can be anchored.',
+    )]
+    #[ApiProperty(example: '/content_node/single_texts/1a2b3c4d')]
+    // Updatable so an orphaned thread can be re-anchored, possibly to a
+    // different content node of the same activity.
+    #[Groups(['read', 'create', 'update'])]
+    #[ORM\ManyToOne(targetEntity: ContentNode::class)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'cascade')]
+    public ?ContentNode $contentNode = null;
+
+    /**
+     * PfadiMH fork: the id of the TipTap comment mark (span[data-comment-id]) in the
+     * content node's rich text that anchors this thread.
+     */
+    #[Assert\Length(max: 36)]
+    #[ApiProperty(example: 'c1a2b3c4d5e6')]
+    #[Groups(['read', 'create'])]
+    #[ORM\Column(type: 'string', length: 36, nullable: true)]
+    public ?string $anchorId = null;
+
+    /**
+     * PfadiMH fork: snapshot of the commented text, shown in the thread and used to
+     * describe the anchor when the mark was deleted from the text.
+     */
+    #[InputFilter\Trim]
+    #[InputFilter\CleanText]
+    #[Assert\Length(max: 255)]
+    #[ApiProperty(example: 'the sentence that was commented on')]
+    // Updatable so re-anchoring a thread can refresh the snapshot of its text.
+    #[Groups(['read', 'create', 'update'])]
+    #[ORM\Column(type: 'text', nullable: true)]
+    public ?string $anchorText = null;
+
+    #[ApiProperty(writable: false, example: '2022-01-01T00:00:00+00:00')]
+    #[Groups(['read'])]
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public ?\DateTimeImmutable $resolvedAt = null;
+
+    /**
+     * The camp collaboration of the person who resolved the thread. Null if the comment is
+     * a reply, if the thread is still open, or if that person was removed from the camp.
+     */
+    #[Assert\DisableAutoMapping]
+    #[ApiProperty(writable: false, example: '/camp_collaborations/1a2b3c4d')]
+    #[Groups(['read'])]
+    #[ORM\ManyToOne(targetEntity: CampCollaboration::class)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'set null')]
+    public ?CampCollaboration $resolvedBy = null;
+
+    /**
+     * Write-only flag for resolving (true) or reopening (false) a thread. Only the root
+     * comment of a thread can be resolved, not an individual reply.
+     */
+    #[Assert\Expression(
+        'this.resolved === null or this.parent === null',
+        message: 'Only the root comment of a thread can be resolved.',
+    )]
+    #[ApiProperty(readable: false, example: true)]
+    #[Groups(['update'])]
+    public ?bool $resolved = null;
+
     public function __construct() {
         parent::__construct();
         $this->children = new ArrayCollection();
     }
 
+    #[Assert\NotNull]
     public function getCamp(): ?Camp {
-        return $this->camp;
+        return $this->camp ?? $this->parent?->getCamp();
+    }
+
+    public function hasRepliesByOthers(): bool {
+        foreach ($this->children as $reply) {
+            if ($reply->author?->getId() !== $this->author?->getId() || null === $this->author) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     #[ApiProperty(writable: false)]
     #[Groups(['read'])]
-    public function getCreateTime(): \DateTime {
+    public function getCreateTime(): \DateTimeImmutable {
         return $this->createTime;
     }
 }

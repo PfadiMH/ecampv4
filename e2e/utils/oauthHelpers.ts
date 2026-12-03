@@ -1,4 +1,4 @@
-import { type Page, type Browser } from '@playwright/test'
+import { type Page, type Browser, expect } from '@playwright/test'
 
 export async function loginWithOAuth(
   page: Page,

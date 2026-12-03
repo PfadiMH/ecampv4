@@ -194,7 +194,7 @@ export default {
     // Move the cursor into this editor once it is mounted. Used by the comment
     // composers so the user can start typing immediately (Google-Docs style).
     autofocus: {
-      type: Boolean,
+      type: [Boolean, String, Number],
       default: false,
     },
   },
@@ -251,6 +251,7 @@ export default {
         onFocus: (e) => this.$emit('focus', e),
         onBlur: (e) => this.$emit('blur', e),
         editable: this.editable,
+        autofocus: this.autofocus,
       }),
       placeholderExtension: placeholder,
       regex: {
@@ -638,6 +639,7 @@ div.editor:deep(.editor__content .ProseMirror) {
   color: rgba(0, 0, 0, 0.87);
   line-height: 1.5;
   overflow-wrap: anywhere;
+  font-feature-settings: inherit;
 }
 
 .v-theme--light.v-input--is-disabled div.editor:deep(.editor__content .ProseMirror) {

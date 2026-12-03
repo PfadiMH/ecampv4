@@ -122,6 +122,7 @@
         <PromptEntityDelete
           v-if="isDefaultVariant"
           :entity="item.uri"
+          :success-handler="() => reloadMaterialList(item)"
           :warning-text-entity="item.article"
           :btn-attrs="{
             class: 'v-btn--has-bg',
@@ -133,7 +134,11 @@
             btnIcon: false,
           }"
         />
-        <DialogMaterialItemEdit v-else :material-item-uri="item.uri">
+        <DialogMaterialItemEdit
+          v-else
+          :material-item-uri="item.uri"
+          :delete-success-handler="() => reloadMaterialList(item)"
+        >
           <template #activator="{ props }">
             <ButtonEdit v-bind="props" variant="tonal" small text />
           </template>
@@ -247,7 +252,7 @@ import * as Sentry from '@sentry/browser'
 import { serverErrorToString } from '@/helpers/serverError.js'
 import PromptEntityDelete from '@/components/prompt/PromptEntityDelete.vue'
 import ApiNumberField from '@/components/form/api/ApiNumberField.vue'
-import { useToast } from 'vue-toastification'
+import { useToast } from '@/components/toast/useToast.js'
 
 // Non-breaking space
 const nbsp = '\u00A0'
@@ -439,6 +444,9 @@ export default {
     }
   },
   methods: {
+    reloadMaterialList(item) {
+      return item.materialList?.().$reload()
+    },
     onResize({ width }) {
       this.clientWidth = width
     },
