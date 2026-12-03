@@ -40,8 +40,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             processor: CommentUpdateProcessor::class,
         ),
         new Delete(
-            // PfadiMH fork: camp managers may also delete (moderate) comments of others
-            security: '(object.author !== null and object.author.user === user) or is_granted("CAMP_MANAGER", object)',
+            security: 'object.author !== null and object.author.user === user',
             validationContext: ['groups' => ['delete']],
             validate: true,
         ),
@@ -183,10 +182,6 @@ class Comment extends BaseEntity implements BelongsToCampInterface {
     public ?string $orphanDescription = null;
 
     /**
-     * When the thread was resolved. Null if the comment is a reply or if the thread is
-     * still open.
-     */
-    /**
      * PfadiMH fork: inline (Google-Docs-style) comments. The content node whose rich
      * text carries the TipTap comment mark that anchors this thread. Null for plain
      * activity-level comments. Only set on the root comment of a thread.
@@ -235,6 +230,10 @@ class Comment extends BaseEntity implements BelongsToCampInterface {
     #[ORM\Column(type: 'text', nullable: true)]
     public ?string $anchorText = null;
 
+    /**
+     * When the thread was resolved. Null if the comment is a reply or if the thread is
+     * still open.
+     */
     #[ApiProperty(writable: false, example: '2022-01-01T00:00:00+00:00')]
     #[Groups(['read'])]
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
