@@ -24,6 +24,7 @@
               <template #activator="{ props }">
                 <ButtonEdit
                   v-bind="props"
+                  :disabled="disabled"
                   color="primary"
                   variant="tonal"
                   class="my-n1"

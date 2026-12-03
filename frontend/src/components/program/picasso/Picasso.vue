@@ -59,6 +59,7 @@ Listing all given activity schedule entries in a calendar view.
             :date="date"
             :period="period"
             :readonly="!editable || !canEditResponsibles"
+            @readonly-click="showReminder('dayResponsibles')"
           />
         </slot>
       </template>

@@ -71,11 +71,26 @@ export function createCommentsController() {
     // Whether some editor currently holds a non-empty selection (enables the
     // "re-anchor" button on orphaned threads).
     hasSelection: false,
+    // Bumped whenever an editor registers, unregisters or changes its content, so
+    // hasAnchorInText() re-evaluates (TipTap state lives outside Vue reactivity).
+    anchorsVersion: 0,
     // Reloads the comments collection after a mutation. Set by InlineCommentsBridge.vue.
     reload: () => {},
 
     registerEditor(contentNodeUri, api) {
       ;(editors[contentNodeUri] ??= []).push(api)
+      this.anchorsVersion++
+    },
+    // Called by editors after their content changed (marks may have been removed).
+    notifyContentChanged() {
+      this.anchorsVersion++
+    },
+    // Whether the thread's mark still exists in one of the editors of its content
+    // node. False = the commented text was deleted (orphaned thread). Reactive via
+    // anchorsVersion.
+    hasAnchorInText(contentNodeUri, anchorId) {
+      void this.anchorsVersion
+      return (editors[contentNodeUri] ?? []).some((e) => e.hasAnchor(anchorId))
     },
     unregisterEditor(contentNodeUri, api) {
       const remaining = (editors[contentNodeUri] ?? []).filter((e) => e !== api)
@@ -84,6 +99,7 @@ export function createCommentsController() {
       } else {
         delete editors[contentNodeUri]
       }
+      this.anchorsVersion++
       if (selectionHolder?.api === api) {
         selectionHolder = null
         this.hasSelection = false

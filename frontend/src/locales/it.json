@@ -3,8 +3,11 @@
     "comments": {
       "addComment": "Aggiungi commento",
       "commentAnchorQuote": {
+        "anchorRemoved": "Il testo commentato è stato eliminato.",
         "noText": "Testo evidenziato",
         "reanchor": "Collega al testo selezionato",
+        "reanchorButton": "Ancora di nuovo",
+        "reanchorHint": "Seleziona del testo nell'attività, poi clicca qui per collegarvi il commento.",
         "showInText": "Mostra nel testo"
       },
       "commentCard": {
@@ -379,7 +382,8 @@
         "clickToLock": "Clic per bloccare",
         "clickToUnlock": "Clic per sbloccare",
         "guestsCannotEdit": "Gli ospiti non hanno il permesso di modificare",
-        "onlyMembersCanEditProgram": "Solo la direzione e i membri possono modificare il programma"
+        "onlyMembersCanEditProgram": "Solo la direzione e i membri possono modificare il programma",
+        "onlyMembersCanEditResponsibles": "Solo la direzione e i membri possono definire i responsabili"
       }
     },
     "layout": {
@@ -783,6 +787,7 @@
     },
     "camp": {
       "collaborators": {
+        "contributor": "Aiutante",
         "guest": "Ospite",
         "invite": "Invita",
         "manager": "Amministrazione",
@@ -1118,6 +1123,7 @@
       },
       "campProgram": {
         "reminderLockedCreate": "Trascinare per creare è possibile solo in modalità sbloccata.",
+        "reminderLockedEdit": "La modifica è possibile solo in modalità sbloccata.",
         "reminderLockedMove": "Trascinare per spostarsi è possibile solo in modalità sbloccata.",
         "title": "Picasso"
       },

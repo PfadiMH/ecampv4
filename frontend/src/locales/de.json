@@ -363,8 +363,11 @@
     "comments": {
       "addComment": "Kommentar hinzufügen",
       "commentAnchorQuote": {
+        "anchorRemoved": "Der kommentierte Text wurde gelöscht.",
         "noText": "Markierter Text",
         "reanchor": "An die Textauswahl anheften",
+        "reanchorButton": "Neu verankern",
+        "reanchorHint": "Wähle Text in der Aktivität aus und klicke dann hier, um den Kommentar daran anzuheften.",
         "showInText": "Im Text anzeigen"
       },
       "commentCard": {
@@ -450,7 +453,8 @@
         "clickToLock": "Klicken um zu sperren",
         "clickToUnlock": "Klicken um zu entsperren",
         "guestsCannotEdit": "Gäste können nicht bearbeiten",
-        "onlyMembersCanEditProgram": "Nur Leitung und Mitglieder können das Grobprogramm bearbeiten"
+        "onlyMembersCanEditProgram": "Nur Leitung und Mitglieder können das Grobprogramm bearbeiten",
+        "onlyMembersCanEditResponsibles": "Nur Leitung und Mitglieder können Verantwortliche festlegen"
       }
     },
     "layout": {
@@ -919,6 +923,7 @@
     },
     "camp": {
       "collaborators": {
+        "contributor": "Helfer/in",
         "guest": "Gast",
         "invite": "Einladen",
         "manager": "Administration",
@@ -1305,6 +1310,7 @@
       },
       "campProgram": {
         "reminderLockedCreate": "Ziehen zum Erstellen ist nur im entsperrten Modus möglich.",
+        "reminderLockedEdit": "Bearbeiten ist nur im entsperrten Modus möglich.",
         "reminderLockedMove": "Ziehen zum Verschieben ist nur im entsperrten Modus möglich.",
         "title": "Grobprogramm"
       },

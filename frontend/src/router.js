@@ -357,6 +357,11 @@ const router = createRouter({
       ],
     },
     {
+      // a bare .../material URL (e.g. typed or shared) used to render a blank page
+      path: '/camps/:campId/:campShortTitle?/material',
+      redirect: (to) => ({ name: 'camp/material/all', params: to.params }),
+    },
+    {
       name: 'camp/material/all',
       path: '/camps/:campId/:campShortTitle?/material/all',
       meta: { backMobile: true },

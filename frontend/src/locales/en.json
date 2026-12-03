@@ -363,8 +363,11 @@
     "comments": {
       "addComment": "Add comment",
       "commentAnchorQuote": {
+        "anchorRemoved": "The commented text was deleted.",
         "noText": "Highlighted text",
         "reanchor": "Attach to the selected text",
+        "reanchorButton": "Re-anchor",
+        "reanchorHint": "Select text in the activity, then click here to attach the comment to it.",
         "showInText": "Show in text"
       },
       "commentCard": {
@@ -450,7 +453,8 @@
         "clickToLock": "Click to lock",
         "clickToUnlock": "Click to unlock",
         "guestsCannotEdit": "Guests have no permission to edit",
-        "onlyMembersCanEditProgram": "Only managers and members can edit the program"
+        "onlyMembersCanEditProgram": "Only managers and members can edit the program",
+        "onlyMembersCanEditResponsibles": "Only leaders and members can set responsibles"
       }
     },
     "layout": {
@@ -897,6 +901,7 @@
     },
     "camp": {
       "collaborators": {
+        "contributor": "Helper",
         "guest": "Guest",
         "invite": "Invite",
         "manager": "Administration",
@@ -1283,6 +1288,7 @@
       },
       "campProgram": {
         "reminderLockedCreate": "Drag to create is only possible in unlocked mode.",
+        "reminderLockedEdit": "Editing is only possible in unlocked mode.",
         "reminderLockedMove": "Drag to move is only possible in unlocked mode.",
         "title": "Picasso"
       },

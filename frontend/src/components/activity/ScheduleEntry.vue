@@ -273,6 +273,14 @@ Displays a single scheduleEntry
                   <ActivityResponsibles
                     :activity="activity"
                     :disabled="layoutMode || !canEditResponsibles"
+                    :hint="
+                      canEditResponsibles
+                        ? undefined
+                        : $t(
+                            'components.generic.lockButton.onlyMembersCanEditResponsibles'
+                          )
+                    "
+                    :persistent-hint="!canEditResponsibles"
                   />
                 </v-col>
               </v-row>

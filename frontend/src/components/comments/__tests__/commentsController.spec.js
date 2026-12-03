@@ -29,6 +29,25 @@ describe('commentsController', () => {
   })
 
   describe('editor registration', () => {
+    it('tells whether a thread is still anchored in the text (orphan detection)', () => {
+      const c = createCommentsController()
+      const marks = new Set(['anchor-1'])
+      const a = editor({ hasAnchor: vi.fn((id) => marks.has(id)) })
+      expect(c.hasAnchorInText('/n/1', 'anchor-1')).toBe(false) // no editor yet
+      const before = c.anchorsVersion
+      c.registerEditor('/n/1', a)
+      expect(c.anchorsVersion).toBeGreaterThan(before)
+      expect(c.hasAnchorInText('/n/1', 'anchor-1')).toBe(true)
+      expect(c.hasAnchorInText('/n/2', 'anchor-1')).toBe(false)
+
+      // the commented text gets deleted
+      marks.delete('anchor-1')
+      const v = c.anchorsVersion
+      c.notifyContentChanged()
+      expect(c.anchorsVersion).toBe(v + 1)
+      expect(c.hasAnchorInText('/n/1', 'anchor-1')).toBe(false)
+    })
+
     it('fans scrollToAnchor out to every editor registered for a content node', () => {
       const c = createCommentsController()
       const a = editor()

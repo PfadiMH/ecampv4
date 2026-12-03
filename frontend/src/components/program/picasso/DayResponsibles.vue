@@ -24,6 +24,7 @@
     class="e-day-responsible-dropdown rounded-0"
     :class="{ 'e-day-responsible--readonly': readonly }"
     @update:model-value="onInput"
+    @click="readonly && $emit('readonlyClick')"
   >
     <template #prepend-item>
       <v-list-subheader>{{ $t('entity.day.fields.dayResponsibles') }}</v-list-subheader>
@@ -60,6 +61,7 @@ export default {
       default: false,
     },
   },
+  emits: ['readonlyClick'],
   data() {
     return {
       oldSelectedCampCollaborations: [],
