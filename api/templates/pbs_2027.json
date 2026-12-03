@@ -94,10 +94,7 @@
           "numberingStyle": "-",
           "rootSrcId": "e335048a81df",
           "rootType": "column_layouts",
-          "contentTypeNames": [
-            "Material",
-            "Notes"
-          ]
+          "contentTypeNames": ["Material", "Notes"]
         },
         {
           "srcId": "291e5f501dc3",
