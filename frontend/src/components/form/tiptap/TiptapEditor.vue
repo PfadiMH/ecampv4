@@ -12,7 +12,8 @@
       ref="bubbleMenu"
       :editor="editor"
       :should-show="shouldShow"
-      class="z-10"
+      :append-to="bubbleMenuContainer"
+      class="ec-tiptap-bubble-menu"
     >
       <div class="elevation-4 ec-tiptap-toolbar bg-white">
         <v-toolbar
@@ -402,6 +403,16 @@ export default {
     this.editor.destroy()
   },
   methods: {
+    // Render the bubble menu outside the block's card: inside it, the cards of the
+    // sections above (own stacking contexts) covered its top row on phones, which
+    // hid "Kommentar hinzufügen". Stay inside a dialog when the editor is in one.
+    bubbleMenuContainer() {
+      return (
+        this.$el?.closest?.('.v-overlay__content') ??
+        this.$el?.closest?.('.v-application') ??
+        document.body
+      )
+    },
     focus() {
       this.editor.commands.focus()
     },
@@ -582,6 +593,11 @@ export default {
 </script>
 
 <style scoped lang="scss">
+// the menu is appended outside the card (see bubbleMenuContainer)
+.ec-tiptap-bubble-menu {
+  z-index: 1000;
+}
+
 @use 'vuetify/settings';
 @use 'sass:map';
 

@@ -331,7 +331,10 @@ export default {
     showUnlockReminder(move) {
       clearTimeout(this.reminderInst)
       if (this.isOutsider) return
-      if (move === 'dayResponsibles') {
+      if (this.isGuest) {
+        // guests can never unlock; don't suggest it
+        this.reminderText = this.$t('components.generic.lockButton.guestsCannotEdit')
+      } else if (move === 'dayResponsibles') {
         // Helfer/in can never set Tagesverantwortliche; others only need to unlock.
         this.reminderText = this.canEditResponsibles
           ? this.$t('views.camp.campProgram.reminderLockedEdit')
