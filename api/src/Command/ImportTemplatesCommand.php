@@ -11,6 +11,7 @@ use App\Entity\ContentNode\ChecklistNode;
 use App\Entity\ContentNode\ColumnLayout;
 use App\Entity\ContentNode\MaterialNode;
 use App\Entity\ContentNode\MultiSelect;
+use App\Entity\ContentNode\NoData;
 use App\Entity\ContentNode\ResponsiveLayout;
 use App\Entity\ContentNode\SingleText;
 use App\Entity\ContentNode\Storyboard;
@@ -41,6 +42,7 @@ class ImportTemplatesCommand extends Command {
         'storyboards' => Storyboard::class,
         'responsive_layouts' => ResponsiveLayout::class,
         'checklist_nodes' => ChecklistNode::class,
+        'no_datas' => NoData::class,
     ];
 
     public function __construct(private readonly EntityManagerInterface $em) {
@@ -69,6 +71,7 @@ class ImportTemplatesCommand extends Command {
 
         // Verify all referenced content type names exist before writing anything.
         $missing = [];
+        $unknownNodeTypes = [];
         foreach ($data['templates'] as $tpl) {
             foreach ($tpl['categories'] as $cat) {
                 foreach ($cat['contentTypeNames'] ?? [] as $n) {
@@ -81,10 +84,19 @@ class ImportTemplatesCommand extends Command {
                 if (!empty($node['contentTypeName']) && !isset($ctByName[$node['contentTypeName']])) {
                     $missing[$node['contentTypeName']] = true;
                 }
+                if (!isset(self::TYPE_MAP[$node['type']])) {
+                    $unknownNodeTypes[$node['type']] = true;
+                }
             }
         }
         if ($missing) {
             $io->error('Missing content types in this instance: '.implode(', ', array_keys($missing)));
+
+            return Command::FAILURE;
+        }
+        if ($unknownNodeTypes) {
+            // Fail instead of silently dropping blocks the template contains.
+            $io->error('Unknown content node types in the templates file: '.implode(', ', array_keys($unknownNodeTypes)));
 
             return Command::FAILURE;
         }
@@ -168,7 +180,7 @@ class ImportTemplatesCommand extends Command {
                 foreach ($nodes as $node) {
                     $cls = self::TYPE_MAP[$node['type']] ?? null;
                     if (null === $cls) {
-                        continue;
+                        continue; // unreachable: unknown types are rejected up front
                     }
                     $entity = new $cls();
                     $entity->slot = $node['slot'];

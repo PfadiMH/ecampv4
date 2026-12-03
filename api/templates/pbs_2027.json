@@ -1,0 +1,750 @@
+{
+  "extractedFrom": "app.ecamp3.ch",
+  "contentTypesSource": [
+    {
+      "name": "Checklist",
+      "active": true
+    },
+    {
+      "name": "ColumnLayout",
+      "active": true
+    },
+    {
+      "name": "LAThematicArea",
+      "active": true
+    },
+    {
+      "name": "LearningObjectives",
+      "active": true
+    },
+    {
+      "name": "LearningTopics",
+      "active": true
+    },
+    {
+      "name": "Material",
+      "active": true
+    },
+    {
+      "name": "Notes",
+      "active": true
+    },
+    {
+      "name": "PBSMethods",
+      "active": true
+    },
+    {
+      "name": "PBSRelations",
+      "active": true
+    },
+    {
+      "name": "ResponsiveLayout",
+      "active": true
+    },
+    {
+      "name": "SafetyConsiderations",
+      "active": true
+    },
+    {
+      "name": "Storyboard",
+      "active": true
+    },
+    {
+      "name": "Storycontext",
+      "active": true
+    },
+    {
+      "name": "YSActivityCharacteristics",
+      "active": true
+    },
+    {
+      "name": "YSPhysicalActivityDuration",
+      "active": true
+    }
+  ],
+  "templates": [
+    {
+      "srcId": "3d671d805d59",
+      "title": "PBS J+S Lager ab 2027 (de)",
+      "motto": "",
+      "categories": [
+        {
+          "srcId": "28a4ca7d083e",
+          "short": "EB",
+          "name": "Ergänzender Bewegungsblock",
+          "color": "#D584E9",
+          "numberingStyle": "1",
+          "rootSrcId": "c30a4ca77e6c",
+          "rootType": "column_layouts",
+          "contentTypeNames": [
+            "Material",
+            "Notes",
+            "SafetyConsiderations",
+            "Storyboard",
+            "Storycontext",
+            "YSActivityCharacteristics",
+            "YSPhysicalActivityDuration"
+          ]
+        },
+        {
+          "srcId": "810b66a18338",
+          "short": "ES",
+          "name": "Essen",
+          "color": "#BBBBBB",
+          "numberingStyle": "-",
+          "rootSrcId": "e335048a81df",
+          "rootType": "column_layouts",
+          "contentTypeNames": ["Material", "Notes"]
+        },
+        {
+          "srcId": "291e5f501dc3",
+          "short": "JS",
+          "name": "J+S-Aktivität",
+          "color": "#FD7A7A",
+          "numberingStyle": "1",
+          "rootSrcId": "1c20ac50cd0e",
+          "rootType": "column_layouts",
+          "contentTypeNames": [
+            "Material",
+            "Notes",
+            "SafetyConsiderations",
+            "Storyboard",
+            "Storycontext",
+            "YSActivityCharacteristics",
+            "YSPhysicalActivityDuration"
+          ]
+        },
+        {
+          "srcId": "55863b3412d3",
+          "short": "LP",
+          "name": "Lagerprogramm",
+          "color": "#90B7E4",
+          "numberingStyle": "1",
+          "rootSrcId": "63da42a52b1f",
+          "rootType": "column_layouts",
+          "contentTypeNames": [
+            "ColumnLayout",
+            "Material",
+            "Notes",
+            "Storyboard",
+            "Storycontext"
+          ]
+        }
+      ],
+      "contentNodes": [
+        {
+          "srcId": "09b3a3b150f6",
+          "type": "single_texts",
+          "contentTypeName": "Notes",
+          "slot": "aside-bottom",
+          "position": 0,
+          "instanceName": null,
+          "data": {
+            "html": ""
+          },
+          "parentSrcId": "5553ee35dc51",
+          "rootSrcId": "c30a4ca77e6c"
+        },
+        {
+          "srcId": "47ed35353edc",
+          "type": "single_texts",
+          "contentTypeName": "Storycontext",
+          "slot": "aside-top",
+          "position": 0,
+          "instanceName": null,
+          "data": {
+            "html": ""
+          },
+          "parentSrcId": "5553ee35dc51",
+          "rootSrcId": "c30a4ca77e6c"
+        },
+        {
+          "srcId": "418751a01a1b",
+          "type": "single_texts",
+          "contentTypeName": "SafetyConsiderations",
+          "slot": "aside-top",
+          "position": 1,
+          "instanceName": null,
+          "data": {
+            "html": ""
+          },
+          "parentSrcId": "5553ee35dc51",
+          "rootSrcId": "c30a4ca77e6c"
+        },
+        {
+          "srcId": "792de06f9b73",
+          "type": "multi_selects",
+          "contentTypeName": "PBSRelations",
+          "slot": "aside-top",
+          "position": 2,
+          "instanceName": null,
+          "data": {
+            "options": {
+              "body": {
+                "checked": false
+              },
+              "environment": {
+                "checked": false
+              },
+              "otherPeople": {
+                "checked": false
+              },
+              "personality": {
+                "checked": false
+              },
+              "spirituality": {
+                "checked": false
+              }
+            }
+          },
+          "parentSrcId": "5553ee35dc51",
+          "rootSrcId": "c30a4ca77e6c"
+        },
+        {
+          "srcId": "afd8215879d8",
+          "type": "no_datas",
+          "contentTypeName": "YSPhysicalActivityDuration",
+          "slot": "aside-top",
+          "position": 3,
+          "instanceName": null,
+          "data": null,
+          "parentSrcId": "5553ee35dc51",
+          "rootSrcId": "c30a4ca77e6c"
+        },
+        {
+          "srcId": "3347a66e778a",
+          "type": "multi_selects",
+          "contentTypeName": "PBSMethods",
+          "slot": "aside-top",
+          "position": 4,
+          "instanceName": null,
+          "data": {
+            "options": {
+              "outdoorLife": {
+                "checked": false
+              },
+              "lawAndPromise": {
+                "checked": false
+              },
+              "learningByDoing": {
+                "checked": false
+              },
+              "gamesAndMovement": {
+                "checked": false
+              },
+              "personalDevelopment": {
+                "checked": false
+              },
+              "ritualsAndSymbolism": {
+                "checked": false
+              },
+              "lifeInTheLittleGroup": {
+                "checked": false
+              },
+              "serviceToTheCommunity": {
+                "checked": false
+              }
+            }
+          },
+          "parentSrcId": "5553ee35dc51",
+          "rootSrcId": "c30a4ca77e6c"
+        },
+        {
+          "srcId": "f57a1a7d5ee0",
+          "type": "single_texts",
+          "contentTypeName": "LearningObjectives",
+          "slot": "aside-top",
+          "position": 5,
+          "instanceName": null,
+          "data": {
+            "html": ""
+          },
+          "parentSrcId": "5553ee35dc51",
+          "rootSrcId": "c30a4ca77e6c"
+        },
+        {
+          "srcId": "c518eceb2267",
+          "type": "storyboards",
+          "contentTypeName": "Storyboard",
+          "slot": "main",
+          "position": 0,
+          "instanceName": null,
+          "data": {
+            "sections": {
+              "abd17cbf-f874-4888-8859-0f0a4f93bafa": {
+                "column1": "",
+                "column3": "",
+                "position": 0,
+                "column2Html": ""
+              }
+            }
+          },
+          "parentSrcId": "5553ee35dc51",
+          "rootSrcId": "c30a4ca77e6c"
+        },
+        {
+          "srcId": "fed9c1b28381",
+          "type": "material_nodes",
+          "contentTypeName": "Material",
+          "slot": "main",
+          "position": 1,
+          "instanceName": null,
+          "data": null,
+          "parentSrcId": "5553ee35dc51",
+          "rootSrcId": "c30a4ca77e6c"
+        },
+        {
+          "srcId": "5553ee35dc51",
+          "type": "responsive_layouts",
+          "contentTypeName": "ResponsiveLayout",
+          "slot": "1",
+          "position": 0,
+          "instanceName": null,
+          "data": {
+            "items": [
+              {
+                "slot": "main"
+              },
+              {
+                "slot": "aside-top"
+              },
+              {
+                "slot": "aside-bottom"
+              }
+            ]
+          },
+          "parentSrcId": "c30a4ca77e6c",
+          "rootSrcId": "c30a4ca77e6c"
+        },
+        {
+          "srcId": "c30a4ca77e6c",
+          "type": "column_layouts",
+          "contentTypeName": "ColumnLayout",
+          "slot": null,
+          "position": 0,
+          "instanceName": null,
+          "data": {
+            "columns": [
+              {
+                "slot": "1",
+                "width": 12
+              }
+            ]
+          },
+          "parentSrcId": null,
+          "rootSrcId": "c30a4ca77e6c"
+        },
+        {
+          "srcId": "ade12c781cf1",
+          "type": "single_texts",
+          "contentTypeName": "Notes",
+          "slot": "1",
+          "position": 0,
+          "instanceName": null,
+          "data": {
+            "html": ""
+          },
+          "parentSrcId": "e335048a81df",
+          "rootSrcId": "e335048a81df"
+        },
+        {
+          "srcId": "099234070b69",
+          "type": "material_nodes",
+          "contentTypeName": "Material",
+          "slot": "1",
+          "position": 1,
+          "instanceName": null,
+          "data": null,
+          "parentSrcId": "e335048a81df",
+          "rootSrcId": "e335048a81df"
+        },
+        {
+          "srcId": "e335048a81df",
+          "type": "column_layouts",
+          "contentTypeName": "ColumnLayout",
+          "slot": null,
+          "position": 0,
+          "instanceName": null,
+          "data": {
+            "columns": [
+              {
+                "slot": "1",
+                "width": 12
+              }
+            ]
+          },
+          "parentSrcId": null,
+          "rootSrcId": "e335048a81df"
+        },
+        {
+          "srcId": "8426c378cd61",
+          "type": "responsive_layouts",
+          "contentTypeName": "ResponsiveLayout",
+          "slot": "1",
+          "position": 0,
+          "instanceName": null,
+          "data": {
+            "items": [
+              {
+                "slot": "main"
+              },
+              {
+                "slot": "aside-top"
+              },
+              {
+                "slot": "aside-bottom"
+              }
+            ]
+          },
+          "parentSrcId": "1c20ac50cd0e",
+          "rootSrcId": "1c20ac50cd0e"
+        },
+        {
+          "srcId": "41db299d4986",
+          "type": "single_texts",
+          "contentTypeName": "Notes",
+          "slot": "aside-bottom",
+          "position": 0,
+          "instanceName": null,
+          "data": {
+            "html": ""
+          },
+          "parentSrcId": "8426c378cd61",
+          "rootSrcId": "1c20ac50cd0e"
+        },
+        {
+          "srcId": "b7ab6871c81f",
+          "type": "single_texts",
+          "contentTypeName": "Storycontext",
+          "slot": "aside-top",
+          "position": 0,
+          "instanceName": null,
+          "data": {
+            "html": ""
+          },
+          "parentSrcId": "8426c378cd61",
+          "rootSrcId": "1c20ac50cd0e"
+        },
+        {
+          "srcId": "dcae3a690379",
+          "type": "single_texts",
+          "contentTypeName": "SafetyConsiderations",
+          "slot": "aside-top",
+          "position": 1,
+          "instanceName": null,
+          "data": {
+            "html": ""
+          },
+          "parentSrcId": "8426c378cd61",
+          "rootSrcId": "1c20ac50cd0e"
+        },
+        {
+          "srcId": "ba214f87c850",
+          "type": "multi_selects",
+          "contentTypeName": "PBSRelations",
+          "slot": "aside-top",
+          "position": 2,
+          "instanceName": null,
+          "data": {
+            "options": {
+              "body": {
+                "checked": false
+              },
+              "environment": {
+                "checked": false
+              },
+              "otherPeople": {
+                "checked": false
+              },
+              "personality": {
+                "checked": false
+              },
+              "spirituality": {
+                "checked": false
+              }
+            }
+          },
+          "parentSrcId": "8426c378cd61",
+          "rootSrcId": "1c20ac50cd0e"
+        },
+        {
+          "srcId": "1401c3761749",
+          "type": "no_datas",
+          "contentTypeName": "YSPhysicalActivityDuration",
+          "slot": "aside-top",
+          "position": 3,
+          "instanceName": null,
+          "data": null,
+          "parentSrcId": "8426c378cd61",
+          "rootSrcId": "1c20ac50cd0e"
+        },
+        {
+          "srcId": "fd194880ffe7",
+          "type": "multi_selects",
+          "contentTypeName": "PBSMethods",
+          "slot": "aside-top",
+          "position": 4,
+          "instanceName": null,
+          "data": {
+            "options": {
+              "outdoorLife": {
+                "checked": false
+              },
+              "lawAndPromise": {
+                "checked": false
+              },
+              "learningByDoing": {
+                "checked": false
+              },
+              "gamesAndMovement": {
+                "checked": false
+              },
+              "personalDevelopment": {
+                "checked": false
+              },
+              "ritualsAndSymbolism": {
+                "checked": false
+              },
+              "lifeInTheLittleGroup": {
+                "checked": false
+              },
+              "serviceToTheCommunity": {
+                "checked": false
+              }
+            }
+          },
+          "parentSrcId": "8426c378cd61",
+          "rootSrcId": "1c20ac50cd0e"
+        },
+        {
+          "srcId": "243adba8bc98",
+          "type": "single_texts",
+          "contentTypeName": "LearningObjectives",
+          "slot": "aside-top",
+          "position": 5,
+          "instanceName": null,
+          "data": {
+            "html": ""
+          },
+          "parentSrcId": "8426c378cd61",
+          "rootSrcId": "1c20ac50cd0e"
+        },
+        {
+          "srcId": "d6346259ba23",
+          "type": "storyboards",
+          "contentTypeName": "Storyboard",
+          "slot": "main",
+          "position": 0,
+          "instanceName": null,
+          "data": {
+            "sections": {
+              "abd17cbf-f874-4888-8859-0f0a4f93bafa": {
+                "column1": "",
+                "column3": "",
+                "position": 0,
+                "column2Html": ""
+              }
+            }
+          },
+          "parentSrcId": "8426c378cd61",
+          "rootSrcId": "1c20ac50cd0e"
+        },
+        {
+          "srcId": "a9efada22c2e",
+          "type": "material_nodes",
+          "contentTypeName": "Material",
+          "slot": "main",
+          "position": 1,
+          "instanceName": null,
+          "data": null,
+          "parentSrcId": "8426c378cd61",
+          "rootSrcId": "1c20ac50cd0e"
+        },
+        {
+          "srcId": "1c20ac50cd0e",
+          "type": "column_layouts",
+          "contentTypeName": "ColumnLayout",
+          "slot": null,
+          "position": 0,
+          "instanceName": null,
+          "data": {
+            "columns": [
+              {
+                "slot": "1",
+                "width": 12
+              }
+            ]
+          },
+          "parentSrcId": null,
+          "rootSrcId": "1c20ac50cd0e"
+        },
+        {
+          "srcId": "981a68eb26f4",
+          "type": "responsive_layouts",
+          "contentTypeName": "ResponsiveLayout",
+          "slot": "1",
+          "position": 0,
+          "instanceName": null,
+          "data": {
+            "items": [
+              {
+                "slot": "main"
+              },
+              {
+                "slot": "aside-top"
+              },
+              {
+                "slot": "aside-bottom"
+              }
+            ]
+          },
+          "parentSrcId": "63da42a52b1f",
+          "rootSrcId": "63da42a52b1f"
+        },
+        {
+          "srcId": "d68aff43711f",
+          "type": "single_texts",
+          "contentTypeName": "Notes",
+          "slot": "aside-bottom",
+          "position": 0,
+          "instanceName": null,
+          "data": {
+            "html": ""
+          },
+          "parentSrcId": "981a68eb26f4",
+          "rootSrcId": "63da42a52b1f"
+        },
+        {
+          "srcId": "735ba79700b9",
+          "type": "single_texts",
+          "contentTypeName": "Storycontext",
+          "slot": "aside-top",
+          "position": 0,
+          "instanceName": null,
+          "data": {
+            "html": ""
+          },
+          "parentSrcId": "981a68eb26f4",
+          "rootSrcId": "63da42a52b1f"
+        },
+        {
+          "srcId": "17abcb5577c0",
+          "type": "single_texts",
+          "contentTypeName": "SafetyConsiderations",
+          "slot": "aside-top",
+          "position": 1,
+          "instanceName": null,
+          "data": {
+            "html": ""
+          },
+          "parentSrcId": "981a68eb26f4",
+          "rootSrcId": "63da42a52b1f"
+        },
+        {
+          "srcId": "64e4c309166b",
+          "type": "storyboards",
+          "contentTypeName": "Storyboard",
+          "slot": "main",
+          "position": 0,
+          "instanceName": null,
+          "data": {
+            "sections": {
+              "9816258f-de1f-405c-9475-fc669f443485": {
+                "column1": "",
+                "column3": "",
+                "position": 0,
+                "column2Html": ""
+              }
+            }
+          },
+          "parentSrcId": "981a68eb26f4",
+          "rootSrcId": "63da42a52b1f"
+        },
+        {
+          "srcId": "f065c89cf3fb",
+          "type": "material_nodes",
+          "contentTypeName": "Material",
+          "slot": "main",
+          "position": 1,
+          "instanceName": null,
+          "data": null,
+          "parentSrcId": "981a68eb26f4",
+          "rootSrcId": "63da42a52b1f"
+        },
+        {
+          "srcId": "63da42a52b1f",
+          "type": "column_layouts",
+          "contentTypeName": "ColumnLayout",
+          "slot": null,
+          "position": 0,
+          "instanceName": null,
+          "data": {
+            "columns": [
+              {
+                "slot": "1",
+                "width": 12
+              }
+            ]
+          },
+          "parentSrcId": null,
+          "rootSrcId": "63da42a52b1f"
+        }
+      ],
+      "materialLists": [
+        {
+          "srcId": "40ee3552d7b8",
+          "name": "Baumarkt"
+        },
+        {
+          "srcId": "70c622ba2226",
+          "name": "Lebensmittel"
+        },
+        {
+          "srcId": "2c05edf12118",
+          "name": "Leihmaterial"
+        },
+        {
+          "srcId": "5a5e726f6aa0",
+          "name": "Support"
+        }
+      ],
+      "progressLabels": [
+        {
+          "srcId": "b9b0249d684e",
+          "title": "In Planung",
+          "position": 1
+        },
+        {
+          "srcId": "0f24ead4664e",
+          "title": "Geplant",
+          "position": 2
+        },
+        {
+          "srcId": "8569673313ee",
+          "title": "Lagerleitung OK",
+          "position": 3
+        },
+        {
+          "srcId": "2e145605484b",
+          "title": "Coach OK",
+          "position": 4
+        }
+      ],
+      "checklists": [],
+      "activityCount": 0,
+      "usedContentTypes": {
+        "Notes": 4,
+        "Storycontext": 3,
+        "SafetyConsiderations": 3,
+        "PBSRelations": 2,
+        "YSPhysicalActivityDuration": 2,
+        "PBSMethods": 2,
+        "LearningObjectives": 2,
+        "Storyboard": 3,
+        "Material": 4,
+        "ResponsiveLayout": 3,
+        "ColumnLayout": 4
+      }
+    }
+  ]
+}
