@@ -6,7 +6,7 @@
   },
   "deploy": {
     "preDeployCommand": [
-      "php /app/bin/console doctrine:migrations:migrate --no-interaction --all-or-nothing"
+      "php -d memory_limit=-1 /app/bin/console doctrine:migrations:migrate --no-interaction --all-or-nothing"
     ],
     "startCommand": "sh /app/bin/railway-start.sh",
     "healthcheckPath": "/",
