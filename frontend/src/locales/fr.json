@@ -3,8 +3,11 @@
     "comments": {
       "addComment": "Ajouter un commentaire",
       "commentAnchorQuote": {
+        "anchorRemoved": "Le texte commenté a été supprimé.",
         "noText": "Texte marqué",
         "reanchor": "Rattacher au texte sélectionné",
+        "reanchorButton": "Ré-ancrer",
+        "reanchorHint": "Sélectionne du texte dans l'activité, puis clique ici pour y rattacher le commentaire.",
         "showInText": "Afficher dans le texte"
       },
       "commentCard": {
@@ -444,7 +447,8 @@
         "clickToLock": "Cliquer pour verrouiller",
         "clickToUnlock": "Cliquer pour déverrouiller",
         "guestsCannotEdit": "Les invités n'ont pas le droit de modifier",
-        "onlyMembersCanEditProgram": "Seuls la direction et les membres peuvent modifier le programme"
+        "onlyMembersCanEditProgram": "Seuls la direction et les membres peuvent modifier le programme",
+        "onlyMembersCanEditResponsibles": "Seuls la direction et les membres peuvent définir les responsables"
       }
     },
     "layout": {
@@ -909,6 +913,7 @@
     },
     "camp": {
       "collaborators": {
+        "contributor": "Aide",
         "guest": "Invité",
         "invite": "Inviter",
         "manager": "Administration",
@@ -1294,6 +1299,7 @@
       },
       "campProgram": {
         "reminderLockedCreate": "Glisser pour créer n'est possible qu'en mode déverrouillé.",
+        "reminderLockedEdit": "La modification n'est possible qu'en mode déverrouillé.",
         "reminderLockedMove": "Glisser pour déplacer n'est possible qu'en mode déverrouillé.",
         "title": "Programme général"
       },

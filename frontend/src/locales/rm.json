@@ -239,7 +239,8 @@
         "clickToLock": "Cliccar per bloccar",
         "clickToUnlock": "Cliccar per debloccar",
         "guestsCannotEdit": "Giasts na pon betg modifitgar",
-        "onlyMembersCanEditProgram": "Mo la direcziun ed ils commembers pon modifitgar il program"
+        "onlyMembersCanEditProgram": "Mo la direcziun ed ils commembers pon modifitgar il program",
+        "onlyMembersCanEditResponsibles": "Mo la direcziun ed ils commembers pon fixar ils responsabels"
       }
     },
     "layout": {
@@ -588,6 +589,7 @@
       },
       "campProgram": {
         "reminderLockedCreate": "Trair per crear è mo pussaivel en il modus debloccà.",
+        "reminderLockedEdit": "Modifitgar è mo pussaivel en il modus debloccà.",
         "reminderLockedMove": "Trair per spustar è mo pussaivel en il modus debloccà.",
         "title": "Program general"
       },

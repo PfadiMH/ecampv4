@@ -246,6 +246,10 @@ export default {
     },
     editMode: {
       get() {
+        // The unlock state is stored per camp in this browser; never let it carry
+        // over to a user without schedule rights (e.g. Helfer/in on a shared device),
+        // otherwise drag & drop looks allowed and fails with "Access Denied".
+        if (!this.canEditSchedule) return false
         return this.$store.getters.getPicassoEditMode(this.camp._meta.self)
       },
       set(value) {
@@ -327,9 +331,19 @@ export default {
     showUnlockReminder(move) {
       clearTimeout(this.reminderInst)
       if (this.isOutsider) return
-      this.reminderText = move
-        ? this.$t('views.camp.campProgram.reminderLockedMove')
-        : this.$t('views.camp.campProgram.reminderLockedCreate')
+      if (move === 'dayResponsibles') {
+        // Helfer/in can never set Tagesverantwortliche; others only need to unlock.
+        this.reminderText = this.canEditResponsibles
+          ? this.$t('views.camp.campProgram.reminderLockedEdit')
+          : this.$t('components.generic.lockButton.onlyMembersCanEditResponsibles')
+      } else if (this.lockMessage) {
+        // Helfer/in: unlocking wouldn't help, say who may change the program.
+        this.reminderText = this.lockMessage
+      } else {
+        this.reminderText = move
+          ? this.$t('views.camp.campProgram.reminderLockedMove')
+          : this.$t('views.camp.campProgram.reminderLockedCreate')
+      }
       this.showReminder = true
       this.reminderInst = setTimeout(
         () => (this.showReminder = false),

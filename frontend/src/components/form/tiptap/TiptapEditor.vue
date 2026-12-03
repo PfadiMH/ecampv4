@@ -441,6 +441,7 @@ export default {
           // reappears (uniquely), its mark is re-applied. Cheap when nothing is
           // orphaned, thanks to the hasAnchor short-circuit.
           this.reconcileCommentMarks()
+          this.commentsController.notifyContentChanged?.()
         })
       }
     },
