@@ -66,6 +66,25 @@ describe('CommentComposer', () => {
     expect(send(wrapper).attributes('disabled')).toBeUndefined()
   })
 
+  it('shows a counter near the length limit', async () => {
+    const wrapper = mountComposer()
+    await type(wrapper, `<p>${'a'.repeat(900)}</p>`)
+
+    expect(wrapper.text()).toContain('907 / 1024')
+  })
+
+  it('says why a too long comment is not sent, instead of failing silently', async () => {
+    const wrapper = mountComposer()
+    await type(wrapper, `<p>${'a'.repeat(1200)}</p>`)
+
+    await send(wrapper).trigger('click')
+
+    expect(post).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-testid="comment-composer-error"]').text()).toBe(
+      'components.comments.commentComposer.tooLong'
+    )
+  })
+
   it('posts the comment on the camp when clicked', async () => {
     const wrapper = mountComposer()
     await type(wrapper, '<p>Hallo</p>')

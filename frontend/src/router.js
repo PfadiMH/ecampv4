@@ -636,6 +636,14 @@ const router = createRouter({
         default: () => import('./views/PageNotFound.vue'),
       },
     },
+    {
+      // any other unknown URL ('/**' above only matches literally in vue-router 4)
+      path: '/:pathMatch(.*)*',
+      components: {
+        navigation: NavigationDefault,
+        default: () => import('./views/PageNotFound.vue'),
+      },
+    },
   ],
 })
 router.onError((error, to) => {
