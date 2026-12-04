@@ -84,6 +84,21 @@ export function createCommentsController() {
     registerEditor(contentNodeUri, api) {
       ;(editors[contentNodeUri] ??= []).push(api)
       this.anchorsVersion++
+      this.restoreDraftAfterRemount(contentNodeUri)
+    },
+    // If the editor that held the open draft was replaced (re-rendered), let the
+    // new editor with the same text take the draft over; otherwise the comment
+    // would be posted without its mark (orphaned right away).
+    restoreDraftAfterRemount(contentNodeUri) {
+      const draft = this.draft
+      if (!draft?.range || draft.contentNodeUri !== contentNodeUri) {
+        return
+      }
+      const nodeEditors = editors[contentNodeUri] ?? []
+      if (nodeEditors.some((e) => e.hasDraft?.(draft.anchorId))) {
+        return
+      }
+      nodeEditors.find((e) => e.restoreDraft?.(draft))
     },
     // Called by editors after their content changed (marks may have been removed).
     notifyContentChanged() {
@@ -148,7 +163,7 @@ export function createCommentsController() {
     // Only one draft can be open at a time (like Google Docs): an empty previous
     // draft is silently replaced, but one with typed text is focused instead of
     // discarded. Returns whether the new draft may start.
-    beginThread({ contentNodeUri, anchorId, anchorText }) {
+    beginThread({ contentNodeUri, anchorId, anchorText, range = null }) {
       if (this.draft && this.draftHasText) {
         this.activeCommentId = this.draft.anchorId
         commentsState.statusFilter = 'open'
@@ -158,7 +173,7 @@ export function createCommentsController() {
       if (this.draft) {
         this.cancelDraft()
       }
-      this.draft = { contentNodeUri, anchorId, anchorText }
+      this.draft = { contentNodeUri, anchorId, anchorText, range }
       this.draftHasText = false
       this.activeCommentId = anchorId
       commentsState.statusFilter = 'open'

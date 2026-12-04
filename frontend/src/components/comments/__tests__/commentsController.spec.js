@@ -110,9 +110,70 @@ describe('commentsController', () => {
         contentNodeUri: '/n/1',
         anchorId: 'anchor-1',
         anchorText: 'some text',
+        range: null,
       })
       expect(c.activeCommentId).toBe('anchor-1')
       expect(commentsState.open).toBe(true)
+    })
+
+    describe('editor re-created while a draft is open', () => {
+      const range = { from: 1, to: 5, docText: 'Reihe zwei' }
+      const startDraft = (c) =>
+        c.beginThread({
+          contentNodeUri: '/n/1',
+          anchorId: 'd-1',
+          anchorText: 'Reih',
+          range,
+        })
+
+      it('lets the new editor with the same text take the draft over', () => {
+        const c = createCommentsController()
+        const old = editor({ hasDraft: vi.fn(() => true) })
+        c.registerEditor('/n/1', old)
+        startDraft(c)
+        c.unregisterEditor('/n/1', old)
+
+        const otherRow = editor({
+          hasDraft: vi.fn(() => false),
+          restoreDraft: vi.fn(() => false),
+        })
+        const sameRow = editor({
+          hasDraft: vi.fn(() => false),
+          restoreDraft: vi.fn(() => true),
+        })
+        c.registerEditor('/n/1', otherRow)
+        c.registerEditor('/n/1', sameRow)
+
+        expect(otherRow.restoreDraft).toHaveBeenCalledWith(c.draft)
+        expect(sameRow.restoreDraft).toHaveBeenCalledWith(c.draft)
+      })
+
+      it('does not duplicate the draft while an editor still holds it', () => {
+        const c = createCommentsController()
+        const holder = editor({ hasDraft: vi.fn(() => true) })
+        c.registerEditor('/n/1', holder)
+        startDraft(c)
+
+        const another = editor({
+          hasDraft: vi.fn(() => false),
+          restoreDraft: vi.fn(() => true),
+        })
+        c.registerEditor('/n/1', another)
+
+        expect(another.restoreDraft).not.toHaveBeenCalled()
+      })
+
+      it('ignores editors of other content nodes', () => {
+        const c = createCommentsController()
+        startDraft(c)
+        const elsewhere = editor({
+          hasDraft: vi.fn(() => false),
+          restoreDraft: vi.fn(() => true),
+        })
+        c.registerEditor('/n/2', elsewhere)
+
+        expect(elsewhere.restoreDraft).not.toHaveBeenCalled()
+      })
     })
 
     it('beginThread replaces a previous draft the user has not typed into', () => {
