@@ -16,6 +16,9 @@ import { commentsState } from '@/components/comments/commentsState.js'
  *
  * Editor APIs are kept in a non-reactive closure; only UI state is reactive.
  */
+// how long the editors of one content node get to register before re-anchoring
+export const REANCHOR_DELAY_MS = 500
+
 export function createCommentsController() {
   // contentNodeUri -> array of editor APIs. It's an array (not a single entry)
   // because one content node can host several rich-text editors that share the
@@ -23,6 +26,7 @@ export function createCommentsController() {
   // no-ops on editors that don't contain the given anchor / draft, so calls can
   // safely fan out to all editors registered under the node.
   const editors = {}
+  const reanchorTimers = {}
   const forEachEditor = (contentNodeUri, fn) => {
     ;(editors[contentNodeUri] ?? []).forEach(fn)
   }
@@ -215,6 +219,17 @@ export function createCommentsController() {
     // leave the thread orphaned — guessing would anchor it to the wrong text.
     // Editors call this after reconciling; the hasAnchor short-circuit keeps the
     // common (nothing orphaned) case cheap.
+    // Debounced entry point for editors: a node with several editors (e.g. the rows
+    // of a Programmabschnitt) mounts them one by one. Re-anchoring before all of
+    // them are registered would miss the mark in a later row and write a second
+    // mark wherever the snippet happens to occur in an earlier one.
+    scheduleReanchor(contentNodeUri) {
+      clearTimeout(reanchorTimers[contentNodeUri])
+      reanchorTimers[contentNodeUri] = setTimeout(() => {
+        delete reanchorTimers[contentNodeUri]
+        this.reanchorContentNode(contentNodeUri)
+      }, REANCHOR_DELAY_MS)
+    },
     reanchorContentNode(contentNodeUri) {
       if (!this.commentsLoaded) {
         return

@@ -236,6 +236,26 @@ describe('commentsController', () => {
       return c
     }
 
+    it('waits for all editors of a node before re-anchoring (rows mounting one by one)', () => {
+      vi.useFakeTimers()
+      try {
+        const c = loadedController(anchored())
+        // row 1 contains the snippet, row 2 (mounted later) holds the real mark
+        const row1 = editor({ findSnippetRanges: vi.fn(() => [{ from: 0, to: 4 }]) })
+        const row2 = editor({ hasAnchor: vi.fn(() => true) })
+        c.registerEditor('/n/1', row1)
+        c.scheduleReanchor('/n/1')
+        c.registerEditor('/n/1', row2)
+        c.scheduleReanchor('/n/1')
+
+        vi.runAllTimers()
+
+        expect(row1.applyAnchor).not.toHaveBeenCalled()
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
     it('re-applies the mark when the snippet matches exactly once', () => {
       const c = loadedController(anchored())
       const a = editor({ findSnippetRanges: vi.fn(() => [{ from: 3, to: 16 }]) })
