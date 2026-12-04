@@ -593,13 +593,13 @@ export default {
 </script>
 
 <style scoped lang="scss">
+@use 'vuetify/settings';
+@use 'sass:map';
+
 // the menu is appended outside the card (see bubbleMenuContainer)
 .ec-tiptap-bubble-menu {
   z-index: 1000;
 }
-
-@use 'vuetify/settings';
-@use 'sass:map';
 
 div.editor:deep(p.is-editor-empty:first-child::before) {
   content: attr(data-placeholder);
