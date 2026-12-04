@@ -7,7 +7,7 @@ set -e
 
 # Listen on the port Railway assigns (no-op if PORT is unset / already 3000).
 if [ -n "${PORT:-}" ]; then
-    sed -i "s/listen[[:space:]]\+3000;/listen       ${PORT};/" /etc/nginx/nginx.conf
+    sed -E -i "s/listen[[:space:]]+3000;/listen       ${PORT};/" /etc/nginx/nginx.conf
 fi
 
 bool() { [ "$1" = "true" ] && echo true || echo false; }
@@ -22,9 +22,9 @@ window.environment = {
   VERSION: '${VERSION:-}',
   VERSION_LINK_TEMPLATE: '${VERSION_LINK_TEMPLATE:-}',
   TERMS_OF_SERVICE_LINK_TEMPLATE: '${TERMS_OF_SERVICE_LINK_TEMPLATE:-}',
-  NEWS_LINK: '${NEWS_LINK:-}',
-  HELP_LINK: '${HELP_LINK:-}',
-  CONTACT_LINK: '${CONTACT_LINK:-}',
+  NEWS_LINK: '${NEWS_LINK:-https://ecamp3.ch/blog}',
+  HELP_LINK: '${HELP_LINK:-https://ecamp3.ch/faq}',
+  CONTACT_LINK: '${CONTACT_LINK:-https://ecamp3.ch/contact}',
   RECAPTCHA_SITE_KEY: $(jsstr "${RECAPTCHA_SITE_KEY:-}"),
   FEATURE_DEVELOPER: $(bool "${FEATURE_DEVELOPER:-false}"),
   FEATURE_HITOBITO: $(bool "${FEATURE_HITOBITO:-false}"),

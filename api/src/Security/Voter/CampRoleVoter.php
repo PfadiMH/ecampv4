@@ -31,6 +31,9 @@ class CampRoleVoter extends Voter {
         // Changing the timing/position of a schedule entry (moving activities around in the
         // schedule) is restricted to members and managers; contributors are excluded.
         'CAMP_MANAGE_SCHEDULE_ENTRIES' => [CampCollaboration::ROLE_MEMBER, CampCollaboration::ROLE_MANAGER],
+        // Inviting, removing and changing the role of collaborators: never a contributor
+        // (otherwise a contributor could promote themselves or others to manager).
+        'CAMP_MANAGE_COLLABORATORS' => [CampCollaboration::ROLE_MEMBER, CampCollaboration::ROLE_MANAGER],
         'CAMP_COLLABORATOR' => CampCollaboration::VALID_ROLES,
     ];
 

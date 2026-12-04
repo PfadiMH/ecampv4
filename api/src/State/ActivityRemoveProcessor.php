@@ -44,6 +44,9 @@ class ActivityRemoveProcessor extends AbstractRemoveProcessor {
         $comments = $data->comments;
         foreach ($comments as $comment) {
             $comment->orphanDescription = $comment->activity->category->short.' '.$comment->activity->title;
+            // PfadiMH fork: the anchoring content node is deleted with the activity;
+            // keep the inline thread (anchorId/anchorText stay as its description).
+            $comment->contentNode = null;
             $comment->activity->removeComment($comment);
         }
     }

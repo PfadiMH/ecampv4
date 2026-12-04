@@ -380,7 +380,8 @@
       },
       "commentComposer": {
         "placeholder": "Kommentar schreiben",
-        "replyPlaceholder": "Antwort schreiben"
+        "replyPlaceholder": "Antwort schreiben",
+        "tooLong": "Der Kommentar ist zu lang (höchstens {max} Zeichen inkl. Formatierung)."
       },
       "commentThread": {
         "reopen": "Wieder öffnen",

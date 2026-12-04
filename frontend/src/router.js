@@ -653,7 +653,7 @@ function all(guards) {
   return async (to, from) => {
     for (const guard of guards) {
       const result = await guard(to, from)
-      if (result !== undefined) {
+      if (result !== undefined && result !== true) {
         return result
       }
     }
@@ -667,7 +667,8 @@ function all(guards) {
 function parallel(guards) {
   return async (to, from) => {
     const results = await Promise.all(guards.map((guard) => guard(to, from)))
-    return results.find((result) => result !== undefined)
+    // `true` only means "continue": it must not hide a later guard's redirect
+    return results.find((result) => result !== undefined && result !== true)
   }
 }
 

@@ -380,7 +380,8 @@
       },
       "commentComposer": {
         "placeholder": "Write a comment",
-        "replyPlaceholder": "Write a reply"
+        "replyPlaceholder": "Write a reply",
+        "tooLong": "The comment is too long (at most {max} characters including formatting)."
       },
       "commentThread": {
         "reopen": "Reopen",

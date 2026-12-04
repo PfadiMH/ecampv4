@@ -32,7 +32,7 @@
       <v-chip-group
         v-model="commentsState.statusFilter"
         mandatory
-        class="px-3 pt-0 pb-2"
+        class="px-3 pt-0 pb-2 flex-shrink-0"
         data-testid="comments-resolved-toggle"
       >
         <v-chip
@@ -92,7 +92,7 @@
         :activity="activity"
         :anchor="inlineComments.draft"
         :autofocus="!!inlineComments.draft"
-        class="pa-3"
+        class="pa-3 flex-shrink-0"
         @created="reloadAndScrollToBottom"
       />
     </v-sheet>

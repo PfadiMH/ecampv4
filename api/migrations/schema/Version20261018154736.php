@@ -34,7 +34,7 @@ final class Version20261018154736 extends AbstractMigration {
         // camp, so no comment loses its author information.
         $this->addSql(<<<'SQL'
             UPDATE comment c
-            SET authorDisplayName = COALESCE(NULLIF(p.nickname, ''), TRIM(CONCAT(p.firstname, ' ', p.surname)), p.email)
+            SET authorDisplayName = COALESCE(NULLIF(p.nickname, ''), NULLIF(TRIM(CONCAT(p.firstname, ' ', p.surname)), ''), p.email)
             FROM "user" u
             JOIN profile p ON p.id = u.profileId
             WHERE u.id = c.authorId
@@ -75,22 +75,8 @@ final class Version20261018154736 extends AbstractMigration {
     }
 
     public function down(Schema $schema): void {
-        $this->addSql('ALTER TABLE comment DROP CONSTRAINT FK_9474526CA196F9FD');
-        $this->addSql('ALTER TABLE comment DROP CONSTRAINT FK_9474526C31AD1E75');
-        $this->addSql('ALTER TABLE comment DROP CONSTRAINT FK_9474526C10EE4CEE');
-        $this->addSql('DROP INDEX IDX_9474526C10EE4CEE');
-        $this->addSql('DROP INDEX IDX_9474526C31AD1E75');
-        $this->addSql(<<<'SQL'
-            UPDATE comment c
-            SET authorId = cc.userId
-            FROM camp_collaboration cc
-            WHERE cc.id = c.authorId
-            SQL);
-        $this->addSql('ALTER TABLE comment DROP parentId');
-        $this->addSql('ALTER TABLE comment DROP resolvedAt');
-        $this->addSql('ALTER TABLE comment DROP resolvedById');
-        $this->addSql('ALTER TABLE comment DROP authorDisplayName');
-        $this->addSql('ALTER TABLE comment ALTER authorid SET NOT NULL');
-        $this->addSql('ALTER TABLE comment ADD CONSTRAINT fk_9474526ca196f9fd FOREIGN KEY (authorid) REFERENCES "user" (id) ON DELETE CASCADE NOT DEFERRABLE INITIALLY IMMEDIATE');
+        // Authors were mapped from users to camp collaborations and threads were merged
+        // into upstream's model; going back would lose data.
+        $this->throwIrreversibleMigrationException();
     }
 }

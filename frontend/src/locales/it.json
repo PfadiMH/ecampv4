@@ -20,7 +20,8 @@
       },
       "commentComposer": {
         "placeholder": "Scrivi un commento",
-        "replyPlaceholder": "Scrivi una risposta"
+        "replyPlaceholder": "Scrivi una risposta",
+        "tooLong": "Il commento è troppo lungo (al massimo {max} caratteri, formattazione inclusa)."
       },
       "commentThread": {
         "reopen": "Riapri",
@@ -323,8 +324,11 @@
         "validationFailed": "Già nel campo o email non valida:"
       },
       "collaboratorCreate": {
+        "emailLabel": "Indirizzo e-mail",
         "invite": "Inviare l'invito",
         "inviteCta": "Invitare",
+        "noResults": "Nessuna persona trovata. Puoi invitare chiunque con il suo indirizzo e-mail.",
+        "searchHint": "Cerca persone dei campi in comune per nome, nome scout o e-mail, oppure inserisci un nuovo indirizzo e-mail.",
         "title": "Invitare una persona"
       },
       "collaboratorEdit": {
@@ -351,6 +355,9 @@
     "dashboard": {
       "selectFilter": {
         "clear": "Libero"
+      },
+      "activityRow": {
+        "comments": "Nessun commento | Mostra un commento | Mostra {count} commenti"
       }
     },
     "dialog": {
@@ -415,6 +422,10 @@
       "useMaterialViewHelper": {
         "detail": "Liste di materiali",
         "overview": "Panoramica generale"
+      },
+      "materialListSelect": {
+        "createNew": "Crea",
+        "noListsFound": "Nessuna lista trovata"
       }
     },
     "navigation": {
@@ -929,6 +940,7 @@
       "showPassword": "Mostra la password",
       "submit": "Inviare",
       "tryagain": "Riprovare",
+      "undo": "Annulla",
       "unlock": "Sblocca",
       "update": "Aggiornare"
     },

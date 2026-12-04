@@ -65,7 +65,8 @@ class CampCollaborationUpdateProcessor extends AbstractPersistProcessor {
         if ($data->user->getId() !== $user->getId()) {
             return $data;
         }
-        if (in_array($previous->role, [CampCollaboration::ROLE_MANAGER, CampCollaboration::ROLE_MEMBER, CampCollaboration::ROLE_CONTRIBUTOR], true)) {
+        // PfadiMH fork: a contributor (Helfer/in) may not change their own role.
+        if (in_array($previous->role, [CampCollaboration::ROLE_MANAGER, CampCollaboration::ROLE_MEMBER], true)) {
             return $data;
         }
 

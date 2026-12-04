@@ -17,6 +17,8 @@
           : $t('components.comments.commentComposer.placeholder')
       "
       :error-messages="errorMessages"
+      :hint="lengthHint"
+      :persistent-hint="!!lengthHint"
       :autofocus="autofocus ? 'end' : false"
       :disabled="saving"
       variant="outlined"
@@ -56,6 +58,9 @@
 
 <script>
 import ERichtext from '@/components/form/base/ERichtext.vue'
+
+// Comment.textHtml is limited to 1024 characters in the API (Assert\Length).
+const MAX_LENGTH = 1024
 import { serverErrorToString } from '@/helpers/serverError.js'
 import CommentAnchorQuote from '@/components/comments/CommentAnchorQuote.vue'
 import { inlineComments } from '@/components/comments/commentsController.js'
@@ -80,6 +85,13 @@ export default {
       errorMessages: [],
     }
   },
+  computed: {
+    // shown once the comment gets close to the API limit
+    lengthHint() {
+      const length = this.textHtml?.length ?? 0
+      return length > MAX_LENGTH * 0.8 ? `${length} / ${MAX_LENGTH}` : undefined
+    },
+  },
   watch: {
     textHtml(value) {
       if (this.anchor) inlineComments.draftHasText = !!value
@@ -100,8 +112,16 @@ export default {
     },
     async submit() {
       if (!this.textHtml || this.saving) return
-      this.saving = true
       this.errorMessages = []
+      // The API rejects more than MAX_LENGTH characters (formatting included);
+      // say so instead of failing with a generic server error.
+      if (this.textHtml.length > MAX_LENGTH) {
+        this.errorMessages = [
+          this.$t('components.comments.commentComposer.tooLong', { max: MAX_LENGTH }),
+        ]
+        return
+      }
+      this.saving = true
       try {
         await this.api.post(
           await this.api.href(this.api.get(), 'comments'),
@@ -134,6 +154,11 @@ export default {
 </script>
 
 <style scoped>
+/* long comments scroll inside the composer instead of pushing the panel away */
+.ec-comment-composer :deep(.ProseMirror) {
+  max-height: 40vh;
+  overflow-y: auto;
+}
 .ec-comment-composer__action {
   height: 36px;
   width: 36px;

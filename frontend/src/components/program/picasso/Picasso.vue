@@ -314,6 +314,7 @@ export default {
       events,
       preventMiddleButtonFromStartingScrollBehaviour,
       getEventColor,
+      showReminder,
     }
   },
   data() {

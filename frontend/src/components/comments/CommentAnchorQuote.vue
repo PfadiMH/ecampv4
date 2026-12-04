@@ -74,7 +74,9 @@ export default {
     // decided once comments are loaded and on a page with inline commenting.
     orphaned() {
       if (!this.controller.enabled || !this.controller.commentsLoaded) return false
-      if (!this.root._meta || !this.root.anchorId || !this.contentNodeUri) return false
+      if (!this.root._meta || !this.root.anchorId) return false
+      // the anchoring block was deleted (contentNode set to null by the API)
+      if (!this.contentNodeUri) return true
       return !this.controller.hasAnchorInText(this.contentNodeUri, this.root.anchorId)
     },
     contentNodeUri() {

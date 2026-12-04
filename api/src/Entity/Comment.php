@@ -188,13 +188,16 @@ class Comment extends BaseEntity implements BelongsToCampInterface {
      */
     #[AssertBelongsToSameCamp]
     #[Assert\Expression(
-        'this.contentNode === null or this.activity === null or this.contentNode.root === this.activity.rootContentNode',
+        'this.contentNode === null or (this.activity !== null and this.contentNode.root === this.activity.rootContentNode)',
         message: 'The content node must belong to the same activity as the comment.',
     )]
     #[Assert\Expression(
-        '(this.contentNode === null) === (this.anchorId === null)',
+        'this.contentNode === null or this.anchorId !== null',
         message: 'contentNode and anchorId must be set together.',
     )]
+    // The reverse (anchorId needs a contentNode) is only checked on create, in
+    // CommentCreateProcessor: later a thread keeps its anchorId without a content
+    // node when the anchoring block or activity was deleted (orphaned, not lost).
     #[Assert\Expression(
         'this.parent === null or (this.anchorId === null and this.contentNode === null)',
         message: 'Only the root comment of a thread can be anchored.',
@@ -204,7 +207,8 @@ class Comment extends BaseEntity implements BelongsToCampInterface {
     // different content node of the same activity.
     #[Groups(['read', 'create', 'update'])]
     #[ORM\ManyToOne(targetEntity: ContentNode::class)]
-    #[ORM\JoinColumn(nullable: true, onDelete: 'cascade')]
+    // SET NULL: deleting the block keeps the thread (orphaned), it is never lost.
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     public ?ContentNode $contentNode = null;
 
     /**
