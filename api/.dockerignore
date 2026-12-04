@@ -30,6 +30,7 @@
 bin/*
 !bin/console
 !bin/railway-start.sh
+!bin/railway-migrate.sh
 build/
 docker/db/data/
 helm/
