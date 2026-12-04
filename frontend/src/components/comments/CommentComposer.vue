@@ -17,8 +17,6 @@
           : $t('components.comments.commentComposer.placeholder')
       "
       :error-messages="errorMessages"
-      :hint="lengthHint"
-      :persistent-hint="!!lengthHint"
       :autofocus="autofocus ? 'end' : false"
       :disabled="saving"
       variant="outlined"
@@ -53,6 +51,16 @@
         </v-btn>
       </template>
     </ERichtext>
+    <div
+      v-if="errorMessages.length || lengthHint"
+      class="ec-comment-composer__info d-flex ga-2 text-caption px-1 pt-1"
+      aria-live="polite"
+    >
+      <span class="text-error flex-grow-1" data-testid="comment-composer-error">{{
+        errorMessages.join(' ')
+      }}</span>
+      <span v-if="lengthHint" :class="{ 'text-error': tooLong }">{{ lengthHint }}</span>
+    </div>
   </div>
 </template>
 
@@ -87,6 +95,9 @@ export default {
   },
   computed: {
     // shown once the comment gets close to the API limit
+    tooLong() {
+      return (this.textHtml?.length ?? 0) > MAX_LENGTH
+    },
     lengthHint() {
       const length = this.textHtml?.length ?? 0
       return length > MAX_LENGTH * 0.8 ? `${length} / ${MAX_LENGTH}` : undefined

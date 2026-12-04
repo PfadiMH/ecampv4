@@ -39,7 +39,16 @@ use Symfony\Component\Validator\Constraints as Assert;
         ),
         new Patch(
             normalizationContext: self::ITEM_NORMALIZATION_CONTEXT,
-            security: 'is_granted("CAMP_MANAGE_SCHEDULE_ENTRIES", object)',
+            // PfadiMH fork: a contributor (Helfer/in) may not move or retime an entry,
+            // but may edit its other fields (e.g. the J+S Bewegungszeit).
+            security: 'is_granted("CAMP_MANAGE_SCHEDULE_ENTRIES", object) or is_granted("CAMP_MEMBER", object)',
+            securityPostDenormalize: 'is_granted("CAMP_MANAGE_SCHEDULE_ENTRIES", object) or (
+                object.period === previous_object.period
+                and object.startOffset === previous_object.startOffset
+                and object.endOffset === previous_object.endOffset
+                and object.left == previous_object.left
+                and object.width == previous_object.width
+            )',
             processor: ScheduleEntryPersistProcessor::class
         ),
         new Delete(

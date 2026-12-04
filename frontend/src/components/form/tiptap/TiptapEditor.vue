@@ -598,7 +598,8 @@ export default {
 
 // the menu is appended outside the card (see bubbleMenuContainer)
 .ec-tiptap-bubble-menu {
-  z-index: 1000;
+  /* above the app bar and navigation drawers (Vuetify ~1004-1006), below dialogs (2400) */
+  z-index: 1010;
 }
 
 div.editor:deep(p.is-editor-empty:first-child::before) {

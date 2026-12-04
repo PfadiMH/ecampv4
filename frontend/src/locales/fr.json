@@ -475,7 +475,7 @@
         "noMaterialListAvailable": "Il n'y a pas encore de liste de matériel pour ce camp. Tu peux les créer dans 'Admin'."
       },
       "materialLists": {
-        "materialsCount": "Pas des éléments | Un élément | {count} éléments",
+        "materialsCount": "Aucun élément | Un élément | {count} éléments",
         "overview": "Aperçu général",
         "unassigned": "Pas assigné"
       },

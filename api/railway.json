@@ -5,9 +5,7 @@
     "dockerfilePath": "Dockerfile"
   },
   "deploy": {
-    "preDeployCommand": [
-      "php -d memory_limit=-1 /app/bin/console doctrine:migrations:migrate --no-interaction --all-or-nothing"
-    ],
+    "preDeployCommand": ["sh /app/bin/railway-migrate.sh"],
     "startCommand": "sh /app/bin/railway-start.sh",
     "healthcheckPath": "/",
     "healthcheckTimeout": 120,
