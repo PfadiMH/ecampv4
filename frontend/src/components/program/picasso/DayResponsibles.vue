@@ -1,35 +1,38 @@
 <template>
-  <v-skeleton-loader
-    v-if="isLoading"
-    type="heading"
-    height="24"
-    class="mx-2 d-flex justify-center my-1"
-  />
-  <e-select
-    v-else
-    v-model="selectedCampCollaborations"
-    :items="availableCampCollaborations"
-    :loading="isSaving || isLoading ? 'secondary' : false"
-    path="dayResponsibles"
-    :error-messages="errorMessages"
-    :menu-props="{ closeOnClick: true, closeOnContentClick: true, overflowY: true }"
-    variant="underlined"
-    multiple
-    chips
-    single-line
-    small-chips
-    persistent-placeholder
-    v-bind="$attrs"
-    :readonly="readonly"
-    class="e-day-responsible-dropdown rounded-0"
-    :class="{ 'e-day-responsible--readonly': readonly }"
-    @update:model-value="onInput"
-    @click="readonly && $emit('readonlyClick')"
-  >
-    <template #prepend-item>
-      <v-list-subheader>{{ $t('entity.day.fields.dayResponsibles') }}</v-list-subheader>
-    </template>
-  </e-select>
+  <!-- capture: a read-only v-select swallows clicks; we still want to explain why -->
+  <div class="e-day-responsibles" @click.capture="onRootClick">
+    <v-skeleton-loader
+      v-if="isLoading"
+      type="heading"
+      height="24"
+      class="mx-2 d-flex justify-center my-1"
+    />
+    <e-select
+      v-else
+      v-model="selectedCampCollaborations"
+      :items="availableCampCollaborations"
+      :loading="isSaving || isLoading ? 'secondary' : false"
+      path="dayResponsibles"
+      :error-messages="errorMessages"
+      :menu-props="{ closeOnClick: true, closeOnContentClick: true, overflowY: true }"
+      variant="underlined"
+      multiple
+      chips
+      single-line
+      small-chips
+      persistent-placeholder
+      v-bind="$attrs"
+      :readonly="readonly"
+      class="e-day-responsible-dropdown rounded-0"
+      :class="{ 'e-day-responsible--readonly': readonly }"
+      :placeholder="readonly && !selectedCampCollaborations.length ? '–' : undefined"
+      @update:model-value="onInput"
+    >
+      <template #prepend-item>
+        <v-list-subheader>{{ $t('entity.day.fields.dayResponsibles') }}</v-list-subheader>
+      </template>
+    </e-select>
+  </div>
 </template>
 
 <script>
@@ -43,6 +46,8 @@ export default {
       entityName: 'day',
     }
   },
+  // attrs go to the e-select, not the click-capturing wrapper
+  inheritAttrs: false,
   props: {
     // current period
     period: {
@@ -129,6 +134,9 @@ export default {
     this.selectedCampCollaborations = [...this.currentCampCollaborationIRIs]
   },
   methods: {
+    onRootClick() {
+      if (this.readonly && !this.isLoading) this.$emit('readonlyClick')
+    },
     async onInput() {
       const promises = []
       this.errorMessages = []
