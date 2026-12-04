@@ -547,7 +547,7 @@ export default {
         })
       })
       orphans.forEach((id) => this.editor.commands.unsetCommentMarkById(id))
-      this.commentsController.reanchorContentNode(this.commentContentNodeUri)
+      this.commentsController.scheduleReanchor(this.commentContentNodeUri)
     },
     applyActiveCommentStyling() {
       if (!this.commentsActive) {
