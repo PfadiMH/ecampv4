@@ -148,7 +148,11 @@ import {
   AutoLinkDecoration,
   AutoLinkKey,
 } from '@/components/form/tiptap/AutoLinkDecoration.js'
-import { CommentMark, findSnippetRanges } from '@/components/form/tiptap/CommentMark.js'
+import {
+  CommentDraftKey,
+  CommentMark,
+  findSnippetRanges,
+} from '@/components/form/tiptap/CommentMark.js'
 import { inlineComments } from '@/components/comments/commentsController.js'
 import { randomUuid } from '@/helpers/randomUuid.js'
 import { isTextSelection } from '@tiptap/core'
@@ -375,6 +379,8 @@ export default {
         applyAnchorToSelection: this.applyAnchorToSelection,
         commitDraft: this.commitDraft,
         cancelDraft: this.cancelDraft,
+        hasDraft: this.hasDraft,
+        restoreDraft: this.restoreDraft,
       }
       this.commentsController.registerEditor(
         this.commentContentNodeUri,
@@ -471,6 +477,8 @@ export default {
         contentNodeUri: this.commentContentNodeUri,
         anchorId,
         anchorText,
+        // to restore the draft if this editor gets re-created while composing
+        range: { from, to, docText: state.doc.textContent },
       })
       // The highlight stays a local-only decoration until the comment is sent;
       // nothing is persisted for a draft (beginThread can also refuse, when
@@ -522,6 +530,24 @@ export default {
     },
     commitDraft() {
       return this.editor.commands.commitCommentDraft()
+    },
+    hasDraft(anchorId) {
+      return CommentDraftKey.getState(this.editor.state)?.anchorId === anchorId
+    },
+    // The editor holding a draft was re-created while the comment was being
+    // written (e.g. Programmabschnitt rows re-render when the comments panel opens
+    // and the layout gets narrower). Re-start the draft here if this editor shows
+    // exactly the same text; returns whether it did.
+    restoreDraft({ anchorId, range }) {
+      const { doc } = this.editor.state
+      if (!range || doc.textContent !== range.docText || range.to > doc.content.size) {
+        return false
+      }
+      return this.editor
+        .chain()
+        .setTextSelection({ from: range.from, to: range.to })
+        .startCommentDraft(anchorId)
+        .run()
     },
     cancelDraft() {
       return this.editor.commands.cancelCommentDraft()
