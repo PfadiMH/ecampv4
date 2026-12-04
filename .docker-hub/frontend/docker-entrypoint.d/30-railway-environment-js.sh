@@ -7,7 +7,7 @@ set -e
 
 # Listen on the port Railway assigns (no-op if PORT is unset / already 3000).
 if [ -n "${PORT:-}" ]; then
-    sed -i "s/listen[[:space:]]\+3000;/listen       ${PORT};/" /etc/nginx/nginx.conf
+    sed -E -i "s/listen[[:space:]]+3000;/listen       ${PORT};/" /etc/nginx/nginx.conf
 fi
 
 bool() { [ "$1" = "true" ] && echo true || echo false; }

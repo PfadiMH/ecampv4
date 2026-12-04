@@ -57,6 +57,18 @@ class AnchoredCommentTest extends ECampApiTestCase {
         ]);
     }
 
+    public function testCreateAnchoredCommentRequiresActivity() {
+        static::createClientWithCredentials()->request('POST', '/comments', ['json' => $this->getExampleWritePayload([
+            'contentNode' => $this->getIriFor('columnLayout1'),
+            'anchorId' => self::ANCHOR_ID,
+        ], ['activity'])]);
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertJsonContains([
+            'detail' => 'contentNode: The content node must belong to the same activity as the comment.',
+        ]);
+    }
+
     public function testCreateAnchoredCommentRejectsAnchorIdWithoutContentNode() {
         static::createClientWithCredentials()->request('POST', '/comments', ['json' => $this->getExampleWritePayload([
             'anchorId' => self::ANCHOR_ID,
@@ -122,7 +134,7 @@ class AnchoredCommentTest extends ECampApiTestCase {
     }
 
     public function testCreateReplyRejectsOwnAnchor() {
-        static::createClientWithCredentials()->request('POST', '/comments', ['json' => [
+        $response = static::createClientWithCredentials()->request('POST', '/comments', ['json' => [
             'parent' => $this->getIriFor('comment1'),
             'textHtml' => 'reply',
             'contentNode' => $this->getIriFor('columnLayout1'),
@@ -130,9 +142,10 @@ class AnchoredCommentTest extends ECampApiTestCase {
         ]]);
 
         $this->assertResponseStatusCodeSame(422);
-        $this->assertJsonContains([
-            'detail' => 'contentNode: Only the root comment of a thread can be anchored.',
-        ]);
+        $this->assertStringContainsString(
+            'contentNode: Only the root comment of a thread can be anchored.',
+            $response->toArray(false)['detail']
+        );
     }
 
     public function testReplyToAnchoredCommentIsAllowed() {

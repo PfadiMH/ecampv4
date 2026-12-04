@@ -188,7 +188,7 @@ class Comment extends BaseEntity implements BelongsToCampInterface {
      */
     #[AssertBelongsToSameCamp]
     #[Assert\Expression(
-        'this.contentNode === null or this.activity === null or this.contentNode.root === this.activity.rootContentNode',
+        'this.contentNode === null or (this.activity !== null and this.contentNode.root === this.activity.rootContentNode)',
         message: 'The content node must belong to the same activity as the comment.',
     )]
     #[Assert\Expression(
