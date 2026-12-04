@@ -182,6 +182,38 @@ class AnchoredCommentTest extends ECampApiTestCase {
         ]);
     }
 
+    public function testDeletingTheAnchoringBlockKeepsTheThreadAsOrphan() {
+        $root = $this->createAnchoredComment('storyboard1');
+        static::createClientWithCredentials()->request('DELETE', $this->getIriFor('storyboard1'));
+        $this->assertResponseStatusCodeSame(204);
+
+        $response = static::createClientWithCredentials()->request('GET', $root['_links']['self']['href']);
+        $this->assertResponseStatusCodeSame(200);
+        $data = $response->toArray();
+        $this->assertSame(self::ANCHOR_ID, $data['anchorId']);
+        $this->assertSame('some commented text', $data['anchorText']);
+        $this->assertNull($data['_links']['contentNode']);
+
+        // the orphaned thread can still be resolved (validation must not require a content node)
+        static::createClientWithCredentials()->request('PATCH', $root['_links']['self']['href'], [
+            'json' => ['resolved' => true],
+            'headers' => ['Content-Type' => 'application/merge-patch+json'],
+        ]);
+        $this->assertResponseStatusCodeSame(200);
+    }
+
+    public function testDeletingTheActivityKeepsInlineThreads() {
+        $root = $this->createAnchoredComment('storyboard1');
+        static::createClientWithCredentials()->request('DELETE', $this->getIriFor('activity1'));
+        $this->assertResponseStatusCodeSame(204);
+
+        $response = static::createClientWithCredentials()->request('GET', $root['_links']['self']['href']);
+        $this->assertResponseStatusCodeSame(200);
+        $data = $response->toArray();
+        $this->assertSame(self::ANCHOR_ID, $data['anchorId']);
+        $this->assertNotNull($data['orphanDescription']);
+    }
+
     public function getExampleWritePayload($attributes = [], $except = []) {
         return $this->getExamplePayload(
             Comment::class,
@@ -195,9 +227,9 @@ class AnchoredCommentTest extends ECampApiTestCase {
         );
     }
 
-    private function createAnchoredComment(): array {
+    private function createAnchoredComment(string $contentNode = 'columnLayout1'): array {
         return static::createClientWithCredentials()->request('POST', '/comments', ['json' => $this->getExampleWritePayload([
-            'contentNode' => $this->getIriFor('columnLayout1'),
+            'contentNode' => $this->getIriFor($contentNode),
             'anchorId' => self::ANCHOR_ID,
             'anchorText' => 'some commented text',
         ])])->toArray();

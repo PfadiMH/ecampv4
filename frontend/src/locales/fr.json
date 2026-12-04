@@ -20,7 +20,8 @@
       },
       "commentComposer": {
         "placeholder": "Écrire un commentaire",
-        "replyPlaceholder": "Écrire une réponse"
+        "replyPlaceholder": "Écrire une réponse",
+        "tooLong": "Le commentaire est trop long (au maximum {max} caractères, mise en forme comprise)."
       },
       "commentThread": {
         "reopen": "Rouvrir",
@@ -382,8 +383,11 @@
         "validationFailed": "Déjà dans le camp ou e-mail invalide:"
       },
       "collaboratorCreate": {
+        "emailLabel": "Adresse e-mail",
         "invite": "Envoyer l'invitation",
         "inviteCta": "Inviter",
+        "noResults": "Aucune personne correspondante. Tu peux inviter n'importe qui avec son adresse e-mail.",
+        "searchHint": "Cherche des personnes de camps communs par nom, totem ou e-mail, ou saisis une nouvelle adresse e-mail.",
         "title": "Inviter une personne"
       },
       "collaboratorEdit": {
@@ -413,6 +417,9 @@
     "dashboard": {
       "selectFilter": {
         "clear": "Vider"
+      },
+      "activityRow": {
+        "comments": "Aucun commentaire | Afficher un commentaire | Afficher {count} commentaires"
       }
     },
     "dialog": {
@@ -481,6 +488,10 @@
       "useMaterialViewHelper": {
         "detail": "Liste de matériel",
         "overview": "Aperçu général"
+      },
+      "materialListSelect": {
+        "createNew": "Créer",
+        "noListsFound": "Aucune liste trouvée"
       }
     },
     "navigation": {
@@ -1079,6 +1090,7 @@
       "showPassword": "Afficher le mot de passe",
       "submit": "Envoyer",
       "tryagain": "Réessayer",
+      "undo": "Annuler",
       "unlock": "Déverrouiller",
       "update": "Mise à jour"
     },
