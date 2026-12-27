@@ -144,7 +144,6 @@ class MailService {
         }
 
         return str_contains($e->getMessage(), 'has been closed unexpectedly')
-            || str_contains($e->getMessage(), 'Connection could not be established')
             || str_contains($e->getMessage(), 'Unable to write bytes on the wire');
     }
 
