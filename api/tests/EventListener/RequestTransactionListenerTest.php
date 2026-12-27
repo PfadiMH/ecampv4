@@ -78,7 +78,9 @@ class RequestTransactionListenerTest extends TestCase {
     }
 
     public function testResumesTransactionRightAfterIdleConnectionsWereClosed() {
-        $idleConnectionPriority = Listener::getSubscribedEvents()[KernelEvents::REQUEST][1];
+        $idleConnectionSubscription = Listener::getSubscribedEvents()[KernelEvents::REQUEST];
+        // symfony/doctrine-bridge 8 uses named keys (method, priority, before), older versions a list
+        $idleConnectionPriority = $idleConnectionSubscription['priority'] ?? $idleConnectionSubscription[1];
         $requestListeners = RequestTransactionListener::getSubscribedEvents()[KernelEvents::REQUEST];
 
         self::assertSame(['resumeTransactionAfterIdleClose', 191], $requestListeners[1]);
