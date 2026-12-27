@@ -117,6 +117,7 @@ test.describe(
         role: 'guest',
         inviteEmail: 'camp-collaborations-cache-e2e@example.com',
       })
+      if (postRes.status() !== 201) console.log('DEBUG500', (await postRes.text()).slice(0, 3000))
       expect(postRes.status()).toBe(201)
       const newCollaborationUri = (await postRes.json())._links.self.href
 
