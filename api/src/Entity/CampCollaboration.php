@@ -40,12 +40,12 @@ use Symfony\Component\Validator\Constraints as Assert;
         new Patch(
             normalizationContext: self::ITEM_NORMALIZATION_CONTEXT,
             denormalizationContext: ['groups' => ['write', 'update']],
-            security: '(is_authenticated() && user === object.user) or is_granted("CAMP_MEMBER", object) or is_granted("CAMP_MANAGER", object)',
+            security: '(is_authenticated() && user === object.user) or is_granted("CAMP_MANAGE_COLLABORATORS", object)',
             validationContext: ['groups' => ['Default', 'update']],
             processor: CampCollaborationUpdateProcessor::class
         ),
         new Delete(
-            security: 'is_granted("CAMP_MEMBER", object) or is_granted("CAMP_MANAGER", object)',
+            security: 'is_granted("CAMP_MANAGE_COLLABORATORS", object)',
             validationContext: ['groups' => ['delete']],
             validate: true
         ),
@@ -53,7 +53,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             uriTemplate: 'camp_collaborations/{id}/'.self::RESEND_INVITATION,
             openapi: new OpenApiOperation(summary: 'Send the invitation email for this CampCollaboration again. Only possible, if the status is already invited.'),
             denormalizationContext: ['groups' => ['resend_invitation']],
-            security: '(is_authenticated() && user === object.user) or is_granted("CAMP_MEMBER", object) or is_granted("CAMP_MANAGER", object)',
+            security: '(is_authenticated() && user === object.user) or is_granted("CAMP_MANAGE_COLLABORATORS", object)',
             validationContext: ['groups' => ['Default', 'resend_invitation']],
             processor: CampCollaborationResendInvitationProcessor::class
         ),
@@ -78,7 +78,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             openapi: new OpenApiOperation(description: 'Also sends an invitation email to the inviteEmail address, if specified.'),
             normalizationContext: self::ITEM_NORMALIZATION_CONTEXT,
             denormalizationContext: ['groups' => ['write', 'create']],
-            securityPostDenormalize: 'is_granted("CAMP_MEMBER", object) or is_granted("CAMP_MANAGER", object) or object.camp === null',
+            securityPostDenormalize: 'is_granted("CAMP_MANAGE_COLLABORATORS", object) or object.camp === null',
             processor: CampCollaborationCreateProcessor::class
         ),
     ],
