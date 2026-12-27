@@ -335,7 +335,7 @@ export default {
     modelValue(val) {
       // Be careful to only use setContent when absolutely necessary, because it resets the user's cursor to the end
       // of the input field
-      if (val !== this.html() && !isSillyThingThatHappensWithTipTap(val)) {
+      if (val !== this.getHtml() && !isSillyThingThatHappensWithTipTap(val)) {
         // we do not want to trigger onUpdate when modelValue is updated from outside
         this.editor.commands.setContent(val, { emitUpdate: false })
         this.$nextTick(() => {
@@ -427,7 +427,7 @@ export default {
     // editor outside Vue's reactivity, so a computed has no dependency that would
     // invalidate it and ends up frozen at its first value — which silently
     // truncated comment text to whatever it was on the first keystroke.
-    html() {
+    getHtml() {
       return this.editor
         .getHTML()
         .replace(this.regex.emptyParagraph, '')
@@ -450,7 +450,7 @@ export default {
       )
     },
     onUpdate() {
-      this.$emit('tiptapUpdate', this.html())
+      this.$emit('tiptapUpdate', this.getHtml())
       if (this.commentsActive) {
         this.$nextTick(() => {
           this.applyActiveCommentStyling()
