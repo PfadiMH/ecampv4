@@ -9,6 +9,7 @@ use App\Entity\User;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
+use Symfony\Component\Mailer\Exception\UnexpectedResponseException;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Address;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -48,7 +49,7 @@ class MailService {
         ;
 
         try {
-            $this->mailer->send($email);
+            $this->send($email);
         } catch (TransportExceptionInterface $e) {
             throw new \RuntimeException($e);
         }
@@ -68,7 +69,7 @@ class MailService {
         ;
 
         try {
-            $this->mailer->send($email);
+            $this->send($email);
         } catch (TransportExceptionInterface $e) {
             throw new \RuntimeException($e);
         }
@@ -88,7 +89,7 @@ class MailService {
         ;
 
         try {
-            $this->mailer->send($email);
+            $this->send($email);
         } catch (TransportExceptionInterface $e) {
             throw new \RuntimeException($e);
         }
@@ -110,10 +111,40 @@ class MailService {
         ;
 
         try {
-            $this->mailer->send($email);
+            $this->send($email);
         } catch (TransportExceptionInterface $e) {
             throw new \RuntimeException($e);
         }
+    }
+
+    /**
+     * Sends the email, retrying once if the SMTP server had closed the connection.
+     *
+     * The API runs in FrankenPHP worker mode, so the SMTP connection is kept open
+     * between requests. When the server closes it while idle (e.g. "421 Timeout -
+     * closing connection"), the next send fails. The transport resets itself after
+     * that failure and reconnects on the next attempt, so a single retry suffices.
+     *
+     * @throws TransportExceptionInterface
+     */
+    private function send(TemplatedEmail $email): void {
+        try {
+            $this->mailer->send($email);
+        } catch (TransportExceptionInterface $e) {
+            if (!self::isDroppedConnection($e)) {
+                throw $e;
+            }
+            $this->mailer->send($email);
+        }
+    }
+
+    private static function isDroppedConnection(TransportExceptionInterface $e): bool {
+        if ($e instanceof UnexpectedResponseException && 421 === $e->getCode()) {
+            return true;
+        }
+
+        return str_contains($e->getMessage(), 'has been closed unexpectedly')
+            || str_contains($e->getMessage(), 'Unable to write bytes on the wire');
     }
 
     private function getTemplate(string $templateName, User $user) {
