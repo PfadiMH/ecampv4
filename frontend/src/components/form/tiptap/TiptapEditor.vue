@@ -382,6 +382,7 @@ export default {
         hasDraft: this.hasDraft,
         restoreDraft: this.restoreDraft,
       }
+      this.registeredCommentUri = this.commentContentNodeUri
       this.commentsController.registerEditor(
         this.commentContentNodeUri,
         this.commentEditorApi
@@ -399,11 +400,16 @@ export default {
     document.removeEventListener('keydown', this.specialKeyListeners)
     document.removeEventListener('keyup', this.specialKeyListeners)
     document.removeEventListener('contextmenu', this.specialMenuListeners)
-    if (this.commentsActive && this.commentEditorApi) {
+    // Unregister whenever we registered: the comments controller may already be
+    // disabled here (InlineCommentsBridge unmounts before the editors), and a
+    // skipped unregister left destroyed editors in its registry.
+    if (this.commentEditorApi && this.registeredCommentUri) {
       this.commentsController.unregisterEditor(
-        this.commentContentNodeUri,
+        this.registeredCommentUri,
         this.commentEditorApi
       )
+      this.commentEditorApi = null
+      this.registeredCommentUri = null
     }
 
     this.editor.destroy()
@@ -559,7 +565,7 @@ export default {
     // comments have actually loaded, otherwise we'd wipe every (still-valid)
     // highlight while the collection is empty.
     reconcileCommentMarks() {
-      if (!this.commentsActive || !this.commentsLoaded) {
+      if (!this.commentsActive || !this.commentsLoaded || !this.editable) {
         return
       }
       const known = new Set(this.knownAnchorIds)

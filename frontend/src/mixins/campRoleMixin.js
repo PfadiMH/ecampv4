@@ -1,3 +1,5 @@
+import { computed } from 'vue'
+
 export const campRoleMixin = {
   provide() {
     return {
@@ -7,8 +9,11 @@ export const campRoleMixin = {
       isManager: this.isManager,
       isMember: this.isMember,
       isOutsider: this.isOutsider,
-      canEditResponsibles: this.canEditResponsibles,
-      canEditSchedule: this.canEditSchedule,
+      // computed refs: provide() runs once, before the camp collaborations have
+      // loaded; plain booleans would freeze at "no rights" (Vue unwraps injected
+      // refs in the Options API).
+      canEditResponsibles: computed(() => this.canEditResponsibles),
+      canEditSchedule: computed(() => this.canEditSchedule),
     }
   },
   computed: {
