@@ -82,4 +82,15 @@ describe('TiptapEditor comment lifecycle', () => {
     expect(wrapper.vm.getHtml()).toContain('data-comment-id="a1"')
     expect(wrapper.emitted('tiptapUpdate')).toBeFalsy()
   })
+
+  it('reconciles once a read-only editor becomes editable', async () => {
+    const controller = controllerMock({ commentsLoaded: true, allAnchorIds: [] })
+    wrapper = mountWithController(controller, { modelValue: markedHtml, editable: false })
+    await wrapper.vm.$nextTick()
+    expect(wrapper.vm.getHtml()).toContain('data-comment-id="a1"')
+
+    await wrapper.setProps({ editable: true })
+    expect(wrapper.vm.getHtml()).not.toContain('data-comment-id')
+    expect(controller.scheduleReanchor).toHaveBeenCalledWith(uri)
+  })
 })

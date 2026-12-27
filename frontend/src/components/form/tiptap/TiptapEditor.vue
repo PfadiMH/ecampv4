@@ -351,6 +351,10 @@ export default {
       this.editor.setOptions({
         editable: this.editable,
       })
+      // reconcile skips read-only editors; catch up once the role has loaded
+      if (this.editable) {
+        this.reconcileCommentMarks()
+      }
     },
     activeAnchorId() {
       this.applyActiveCommentStyling()
