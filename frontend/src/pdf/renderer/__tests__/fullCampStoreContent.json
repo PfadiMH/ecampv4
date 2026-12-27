@@ -149,7 +149,7 @@
     "printYSLogoOnPicasso": true,
     "id": "c4cca3a51342",
     "campCollaborations": {
-      "href": "/camp_collaborations?camp=%2Fapi%2Fcamps%2Fc4cca3a51342"
+      "href": "/camps/c4cca3a51342/camp_collaborations"
     },
     "periods": {
       "href": "/periods?camp=%2Fapi%2Fcamps%2Fc4cca3a51342"
@@ -463,7 +463,7 @@
       "load": "{}"
     }
   },
-  "/camp_collaborations?camp=%2Fapi%2Fcamps%2Fc4cca3a51342": {
+  "/camps/c4cca3a51342/camp_collaborations": {
     "items": [
       {
         "href": "/camp_collaborations/c7b5dd15649f"
@@ -482,7 +482,7 @@
       }
     ],
     "_meta": {
-      "self": "/camp_collaborations?camp=%2Fapi%2Fcamps%2Fc4cca3a51342",
+      "self": "/camps/c4cca3a51342/camp_collaborations",
       "loading": false,
       "reloading": false,
       "load": "{}"
@@ -10037,6 +10037,7 @@
   "/schedule_entries/4bc1873a73f2": {
     "left": 0,
     "width": 1,
+    "ysPhysicalActivityDurationMinutes": 60,
     "id": "4bc1873a73f2",
     "start": "2024-05-10T17:00:00+00:00",
     "end": "2024-05-10T18:00:00+00:00",

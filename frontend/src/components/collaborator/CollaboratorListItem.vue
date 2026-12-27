@@ -16,7 +16,7 @@
             }}<span>
               &middot;
               <template v-for="icon in roles[collaborator.role].icons" :key="icon"
-                ><v-icon class="vertical-baseline" size="x-small">{{ icon }}</v-icon
+                ><v-icon class="vertical-baseline" :size="null">{{ icon }}</v-icon
                 >&thinsp;</template
               ></span
             >
@@ -36,7 +36,7 @@
 <script>
 import UserAvatar from '@/components/user/UserAvatar.vue'
 import ButtonEdit from '@/components/buttons/ButtonEdit.vue'
-import campCollaborationDisplayName from '../../../../common/helpers/campCollaborationDisplayName'
+import campCollaborationDisplayName from '@/helpers/campCollaborationDisplayName.js'
 
 export default {
   name: 'CollaboratorListItem',

@@ -59,6 +59,11 @@ class OidcAuthenticator extends OAuth2Authenticator {
                 $oidcId = (string) $resourceOwner->getId();
                 $email = $claims['email'] ?? null;
 
+                // Without a subject every login would match the same profile.
+                if ('' === $oidcId) {
+                    throw new CustomUserMessageAuthenticationException('The OIDC provider did not return a subject.');
+                }
+
                 $profileRepository = $this->entityManager->getRepository(Profile::class);
 
                 // has the user logged in via OIDC before?
@@ -70,6 +75,11 @@ class OidcAuthenticator extends OAuth2Authenticator {
 
                 if (empty($email)) {
                     throw new CustomUserMessageAuthenticationException('The OIDC provider did not return an email address.');
+                }
+
+                // Only a verified email may be linked to an existing account.
+                if (false === ($claims['email_verified'] ?? null)) {
+                    throw new CustomUserMessageAuthenticationException('The OIDC provider did not verify the email address.');
                 }
 
                 // do we have a matching user by email?

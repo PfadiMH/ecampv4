@@ -1,4 +1,4 @@
-ARG VERSION=9.0.3
+ARG VERSION=9.1.1
 
 FROM varnish:${VERSION}
 

@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { createCommentsController } from '@/components/comments/commentsController.js'
+import { commentsState, resetCommentsState } from '@/components/comments/commentsState.js'
 
 const editor = (overrides = {}) => ({
   scrollToComment: vi.fn(),
@@ -14,9 +15,12 @@ const editor = (overrides = {}) => ({
 })
 
 describe('commentsController', () => {
+  beforeEach(() => resetCommentsState())
+
   it('starts closed with no active comment or draft', () => {
     const c = createCommentsController()
-    expect(c.open).toBe(false)
+    expect(c.enabled).toBe(false)
+    expect(commentsState.open).toBe(false)
     expect(c.activeCommentId).toBe(null)
     expect(c.draft).toBe(null)
     expect(c.allAnchorIds).toEqual([])
@@ -25,6 +29,25 @@ describe('commentsController', () => {
   })
 
   describe('editor registration', () => {
+    it('tells whether a thread is still anchored in the text (orphan detection)', () => {
+      const c = createCommentsController()
+      const marks = new Set(['anchor-1'])
+      const a = editor({ hasAnchor: vi.fn((id) => marks.has(id)) })
+      expect(c.hasAnchorInText('/n/1', 'anchor-1')).toBe(false) // no editor yet
+      const before = c.anchorsVersion
+      c.registerEditor('/n/1', a)
+      expect(c.anchorsVersion).toBeGreaterThan(before)
+      expect(c.hasAnchorInText('/n/1', 'anchor-1')).toBe(true)
+      expect(c.hasAnchorInText('/n/2', 'anchor-1')).toBe(false)
+
+      // the commented text gets deleted
+      marks.delete('anchor-1')
+      const v = c.anchorsVersion
+      c.notifyContentChanged()
+      expect(c.anchorsVersion).toBe(v + 1)
+      expect(c.hasAnchorInText('/n/1', 'anchor-1')).toBe(false)
+    })
+
     it('fans scrollToAnchor out to every editor registered for a content node', () => {
       const c = createCommentsController()
       const a = editor()
@@ -87,9 +110,70 @@ describe('commentsController', () => {
         contentNodeUri: '/n/1',
         anchorId: 'anchor-1',
         anchorText: 'some text',
+        range: null,
       })
       expect(c.activeCommentId).toBe('anchor-1')
-      expect(c.open).toBe(true)
+      expect(commentsState.open).toBe(true)
+    })
+
+    describe('editor re-created while a draft is open', () => {
+      const range = { from: 1, to: 5, docText: 'Reihe zwei' }
+      const startDraft = (c) =>
+        c.beginThread({
+          contentNodeUri: '/n/1',
+          anchorId: 'd-1',
+          anchorText: 'Reih',
+          range,
+        })
+
+      it('lets the new editor with the same text take the draft over', () => {
+        const c = createCommentsController()
+        const old = editor({ hasDraft: vi.fn(() => true) })
+        c.registerEditor('/n/1', old)
+        startDraft(c)
+        c.unregisterEditor('/n/1', old)
+
+        const otherRow = editor({
+          hasDraft: vi.fn(() => false),
+          restoreDraft: vi.fn(() => false),
+        })
+        const sameRow = editor({
+          hasDraft: vi.fn(() => false),
+          restoreDraft: vi.fn(() => true),
+        })
+        c.registerEditor('/n/1', otherRow)
+        c.registerEditor('/n/1', sameRow)
+
+        expect(otherRow.restoreDraft).toHaveBeenCalledWith(c.draft)
+        expect(sameRow.restoreDraft).toHaveBeenCalledWith(c.draft)
+      })
+
+      it('does not duplicate the draft while an editor still holds it', () => {
+        const c = createCommentsController()
+        const holder = editor({ hasDraft: vi.fn(() => true) })
+        c.registerEditor('/n/1', holder)
+        startDraft(c)
+
+        const another = editor({
+          hasDraft: vi.fn(() => false),
+          restoreDraft: vi.fn(() => true),
+        })
+        c.registerEditor('/n/1', another)
+
+        expect(another.restoreDraft).not.toHaveBeenCalled()
+      })
+
+      it('ignores editors of other content nodes', () => {
+        const c = createCommentsController()
+        startDraft(c)
+        const elsewhere = editor({
+          hasDraft: vi.fn(() => false),
+          restoreDraft: vi.fn(() => true),
+        })
+        c.registerEditor('/n/2', elsewhere)
+
+        expect(elsewhere.restoreDraft).not.toHaveBeenCalled()
+      })
     })
 
     it('beginThread replaces a previous draft the user has not typed into', () => {
@@ -114,7 +198,7 @@ describe('commentsController', () => {
       const c = createCommentsController()
       c.beginThread({ contentNodeUri: '/n/1', anchorId: 'anchor-1', anchorText: 'x' })
       c.draftHasText = true
-      c.open = false
+      commentsState.open = false
 
       const started = c.beginThread({
         contentNodeUri: '/n/2',
@@ -125,7 +209,7 @@ describe('commentsController', () => {
       expect(started).toBe(false)
       expect(c.draft.anchorId).toBe('anchor-1')
       expect(c.activeCommentId).toBe('anchor-1')
-      expect(c.open).toBe(true)
+      expect(commentsState.open).toBe(true)
     })
 
     it('cancelDraft clears the decoration and the draft state', () => {
@@ -164,7 +248,7 @@ describe('commentsController', () => {
       c.focusComment('comment-iri')
 
       expect(c.activeCommentId).toBe('comment-iri')
-      expect(c.open).toBe(true)
+      expect(commentsState.open).toBe(true)
     })
 
     it('setActive changes the active comment without forcing the panel open', () => {
@@ -172,7 +256,7 @@ describe('commentsController', () => {
       c.setActive('comment-iri')
 
       expect(c.activeCommentId).toBe('comment-iri')
-      expect(c.open).toBe(false)
+      expect(commentsState.open).toBe(false)
     })
 
     it('focusComment ignores clicks on orphaned highlights once comments are loaded', () => {
@@ -182,11 +266,11 @@ describe('commentsController', () => {
 
       c.focusComment('orphan-anchor')
       expect(c.activeCommentId).toBe(null)
-      expect(c.open).toBe(false)
+      expect(commentsState.open).toBe(false)
 
       c.focusComment('known-anchor')
       expect(c.activeCommentId).toBe('known-anchor')
-      expect(c.open).toBe(true)
+      expect(commentsState.open).toBe(true)
     })
 
     it('focusComment trusts the click while comments are still loading', () => {
@@ -194,7 +278,7 @@ describe('commentsController', () => {
       // commentsLoaded is false: we can't yet tell orphans apart, so allow it.
       c.focusComment('anchor-x')
       expect(c.activeCommentId).toBe('anchor-x')
-      expect(c.open).toBe(true)
+      expect(commentsState.open).toBe(true)
     })
   })
 
@@ -212,6 +296,26 @@ describe('commentsController', () => {
       c.anchorsByNode = { '/n/1': [anchor] }
       return c
     }
+
+    it('waits for all editors of a node before re-anchoring (rows mounting one by one)', () => {
+      vi.useFakeTimers()
+      try {
+        const c = loadedController(anchored())
+        // row 1 contains the snippet, row 2 (mounted later) holds the real mark
+        const row1 = editor({ findSnippetRanges: vi.fn(() => [{ from: 0, to: 4 }]) })
+        const row2 = editor({ hasAnchor: vi.fn(() => true) })
+        c.registerEditor('/n/1', row1)
+        c.scheduleReanchor('/n/1')
+        c.registerEditor('/n/1', row2)
+        c.scheduleReanchor('/n/1')
+
+        vi.runAllTimers()
+
+        expect(row1.applyAnchor).not.toHaveBeenCalled()
+      } finally {
+        vi.useRealTimers()
+      }
+    })
 
     it('re-applies the mark when the snippet matches exactly once', () => {
       const c = loadedController(anchored())

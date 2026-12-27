@@ -1,39 +1,44 @@
 <template>
-  <v-skeleton-loader
-    v-if="isLoading"
-    type="heading"
-    height="24"
-    class="mx-2 d-flex justify-center my-1"
-  />
-  <e-select
-    v-else
-    v-model="selectedCampCollaborations"
-    :items="availableCampCollaborations"
-    :loading="isSaving || isLoading ? 'secondary' : false"
-    path="dayResponsibles"
-    :error-messages="errorMessages"
-    :menu-props="{ closeOnClick: true, closeOnContentClick: true, overflowY: true }"
-    variant="underlined"
-    multiple
-    chips
-    single-line
-    small-chips
-    persistent-placeholder
-    v-bind="$attrs"
-    :readonly="readonly"
-    class="e-day-responsible-dropdown rounded-0"
-    :class="{ 'e-day-responsible--readonly': readonly }"
-    @update:model-value="onInput"
-  >
-    <template #prepend-item>
-      <v-list-subheader>{{ $t('entity.day.fields.dayResponsibles') }}</v-list-subheader>
-    </template>
-  </e-select>
+  <!-- capture: a read-only v-select swallows clicks; we still want to explain why -->
+  <div class="e-day-responsibles" @click.capture="onRootClick">
+    <v-skeleton-loader
+      v-if="isLoading"
+      type="heading"
+      height="24"
+      class="mx-2 d-flex justify-center my-1"
+    />
+    <e-select
+      v-else
+      v-model="selectedCampCollaborations"
+      :items="availableCampCollaborations"
+      :loading="isSaving || isLoading ? 'secondary' : false"
+      path="dayResponsibles"
+      :error-messages="errorMessages"
+      :menu-props="{ closeOnClick: true, closeOnContentClick: true, overflowY: true }"
+      variant="underlined"
+      multiple
+      chips
+      single-line
+      small-chips
+      persistent-placeholder
+      v-bind="$attrs"
+      :readonly="readonly"
+      class="e-day-responsible-dropdown rounded-0"
+      :class="{ 'e-day-responsible--readonly': readonly }"
+      :placeholder="readonly && !selectedCampCollaborations.length ? '–' : undefined"
+      @update:model-value="onInput"
+    >
+      <template #prepend-item>
+        <v-list-subheader>{{ $t('entity.day.fields.dayResponsibles') }}</v-list-subheader>
+      </template>
+    </e-select>
+  </div>
 </template>
 
 <script>
 import { serverErrorToString } from '@/helpers/serverError.js'
-import campCollaborationDisplayName from '@/common/helpers/campCollaborationDisplayName.js'
+import campCollaborationDisplayName from '@/helpers/campCollaborationDisplayName.js'
+import { filterDayResponsiblesByDay } from '@/helpers/dayResponsibles.js'
 
 export default {
   name: 'DayResponsibles',
@@ -42,6 +47,8 @@ export default {
       entityName: 'day',
     }
   },
+  // attrs go to the e-select, not the click-capturing wrapper
+  inheritAttrs: false,
   props: {
     // current period
     period: {
@@ -60,6 +67,7 @@ export default {
       default: false,
     },
   },
+  emits: ['readonlyClick'],
   data() {
     return {
       oldSelectedCampCollaborations: [],
@@ -87,13 +95,10 @@ export default {
         })
     },
     currentCampCollaborationIRIs() {
-      return (
-        this.dayResponsibles?.items.map((item) => item.campCollaboration()._meta.self) ??
-        []
-      )
+      return this.dayResponsibles.map((item) => item.campCollaboration()._meta.self)
     },
     dayResponsibles() {
-      return this.day?.dayResponsibles()
+      return filterDayResponsiblesByDay(this.day)
     },
     campCollaborations() {
       return this.period.camp().campCollaborations()
@@ -116,8 +121,7 @@ export default {
   async mounted() {
     await Promise.all([
       this.period.camp().campCollaborations()._meta.load,
-      this.dayResponsibles._meta.load,
-      this.period.days().$reload(),
+      this.period.dayResponsibles()._meta.load,
     ])
 
     this.isLoading = false
@@ -126,6 +130,9 @@ export default {
     this.selectedCampCollaborations = [...this.currentCampCollaborationIRIs]
   },
   methods: {
+    onRootClick() {
+      if (this.readonly && !this.isLoading) this.$emit('readonlyClick')
+    },
     async onInput() {
       const promises = []
       this.errorMessages = []
@@ -150,7 +157,7 @@ export default {
         (item) => !this.selectedCampCollaborations.includes(item)
       )
       removedItems.forEach((campCollaborationIRI) => {
-        const dayResponsible = this.dayResponsibles.items.find(
+        const dayResponsible = this.dayResponsibles.find(
           (item) => item.campCollaboration()._meta.self === campCollaborationIRI
         )
         if (dayResponsible !== undefined) {
@@ -163,7 +170,7 @@ export default {
 
       Promise.all(promises)
         .then(() => {
-          this.dayResponsibles.$reload()
+          this.period.dayResponsibles().$reload()
         })
         .catch((e) => {
           this.errorMessages.push(serverErrorToString(e))

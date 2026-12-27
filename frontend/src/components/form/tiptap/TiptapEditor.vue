@@ -12,7 +12,8 @@
       ref="bubbleMenu"
       :editor="editor"
       :should-show="shouldShow"
-      class="z-10"
+      :append-to="bubbleMenuContainer"
+      class="ec-tiptap-bubble-menu"
     >
       <div class="elevation-4 ec-tiptap-toolbar bg-white">
         <v-toolbar
@@ -147,7 +148,12 @@ import {
   AutoLinkDecoration,
   AutoLinkKey,
 } from '@/components/form/tiptap/AutoLinkDecoration.js'
-import { CommentMark, findSnippetRanges } from '@/components/form/tiptap/CommentMark.js'
+import {
+  CommentDraftKey,
+  CommentMark,
+  findSnippetRanges,
+} from '@/components/form/tiptap/CommentMark.js'
+import { inlineComments } from '@/components/comments/commentsController.js'
 import { randomUuid } from '@/helpers/randomUuid.js'
 import { isTextSelection } from '@tiptap/core'
 
@@ -163,10 +169,10 @@ export default {
     BubbleMenu,
   },
   inject: {
-    // Provided by the Comments panel (Comments.vue) when the comments feature is
-    // active. Absent (null) for editors outside an activity's comment context,
-    // e.g. the comment composer itself or plain richtext fields.
-    commentsController: { default: null },
+    // PfadiMH fork: the app-wide inline-comments controller. Inline commenting is
+    // only offered while it is enabled (an activity page) and this editor edits a
+    // content node (commentContentNodeUri set).
+    commentsController: { default: () => inlineComments },
   },
   props: {
     modelValue: {
@@ -194,7 +200,7 @@ export default {
     // Move the cursor into this editor once it is mounted. Used by the comment
     // composers so the user can start typing immediately (Google-Docs style).
     autofocus: {
-      type: Boolean,
+      type: [Boolean, String, Number],
       default: false,
     },
   },
@@ -251,6 +257,7 @@ export default {
         onFocus: (e) => this.$emit('focus', e),
         onBlur: (e) => this.$emit('blur', e),
         editable: this.editable,
+        autofocus: this.autofocus,
       }),
       placeholderExtension: placeholder,
       regex: {
@@ -306,7 +313,7 @@ export default {
   },
   computed: {
     commentsActive() {
-      return !!this.commentContentNodeUri && !!this.commentsController
+      return !!this.commentContentNodeUri && !!this.commentsController?.enabled
     },
     activeAnchorId() {
       return this.commentsController?.activeAnchorId ?? null
@@ -328,7 +335,7 @@ export default {
     modelValue(val) {
       // Be careful to only use setContent when absolutely necessary, because it resets the user's cursor to the end
       // of the input field
-      if (val !== this.html() && !isSillyThingThatHappensWithTipTap(val)) {
+      if (val !== this.getHtml() && !isSillyThingThatHappensWithTipTap(val)) {
         // we do not want to trigger onUpdate when modelValue is updated from outside
         this.editor.commands.setContent(val, { emitUpdate: false })
         this.$nextTick(() => {
@@ -344,6 +351,10 @@ export default {
       this.editor.setOptions({
         editable: this.editable,
       })
+      // reconcile skips read-only editors; catch up once the role has loaded
+      if (this.editable) {
+        this.reconcileCommentMarks()
+      }
     },
     activeAnchorId() {
       this.applyActiveCommentStyling()
@@ -372,7 +383,10 @@ export default {
         applyAnchorToSelection: this.applyAnchorToSelection,
         commitDraft: this.commitDraft,
         cancelDraft: this.cancelDraft,
+        hasDraft: this.hasDraft,
+        restoreDraft: this.restoreDraft,
       }
+      this.registeredCommentUri = this.commentContentNodeUri
       this.commentsController.registerEditor(
         this.commentContentNodeUri,
         this.commentEditorApi
@@ -390,16 +404,31 @@ export default {
     document.removeEventListener('keydown', this.specialKeyListeners)
     document.removeEventListener('keyup', this.specialKeyListeners)
     document.removeEventListener('contextmenu', this.specialMenuListeners)
-    if (this.commentsActive && this.commentEditorApi) {
+    // Unregister whenever we registered: the comments controller may already be
+    // disabled here (InlineCommentsBridge unmounts before the editors), and a
+    // skipped unregister left destroyed editors in its registry.
+    if (this.commentEditorApi && this.registeredCommentUri) {
       this.commentsController.unregisterEditor(
-        this.commentContentNodeUri,
+        this.registeredCommentUri,
         this.commentEditorApi
       )
+      this.commentEditorApi = null
+      this.registeredCommentUri = null
     }
 
     this.editor.destroy()
   },
   methods: {
+    // Render the bubble menu outside the block's card: inside it, the cards of the
+    // sections above (own stacking contexts) covered its top row on phones, which
+    // hid "Kommentar hinzufügen". Stay inside a dialog when the editor is in one.
+    bubbleMenuContainer() {
+      return (
+        this.$el?.closest?.('.v-overlay__content') ??
+        this.$el?.closest?.('.v-application') ??
+        document.body
+      )
+    },
     focus() {
       this.editor.commands.focus()
     },
@@ -408,7 +437,7 @@ export default {
     // editor outside Vue's reactivity, so a computed has no dependency that would
     // invalidate it and ends up frozen at its first value — which silently
     // truncated comment text to whatever it was on the first keystroke.
-    html() {
+    getHtml() {
       return this.editor
         .getHTML()
         .replace(this.regex.emptyParagraph, '')
@@ -431,7 +460,7 @@ export default {
       )
     },
     onUpdate() {
-      this.$emit('tiptapUpdate', this.html())
+      this.$emit('tiptapUpdate', this.getHtml())
       if (this.commentsActive) {
         this.$nextTick(() => {
           this.applyActiveCommentStyling()
@@ -439,6 +468,7 @@ export default {
           // reappears (uniquely), its mark is re-applied. Cheap when nothing is
           // orphaned, thanks to the hasAnchor short-circuit.
           this.reconcileCommentMarks()
+          this.commentsController.notifyContentChanged?.()
         })
       }
     },
@@ -457,6 +487,8 @@ export default {
         contentNodeUri: this.commentContentNodeUri,
         anchorId,
         anchorText,
+        // to restore the draft if this editor gets re-created while composing
+        range: { from, to, docText: state.doc.textContent },
       })
       // The highlight stays a local-only decoration until the comment is sent;
       // nothing is persisted for a draft (beginThread can also refuse, when
@@ -509,6 +541,24 @@ export default {
     commitDraft() {
       return this.editor.commands.commitCommentDraft()
     },
+    hasDraft(anchorId) {
+      return CommentDraftKey.getState(this.editor.state)?.anchorId === anchorId
+    },
+    // The editor holding a draft was re-created while the comment was being
+    // written (e.g. Programmabschnitt rows re-render when the comments panel opens
+    // and the layout gets narrower). Re-start the draft here if this editor shows
+    // exactly the same text; returns whether it did.
+    restoreDraft({ anchorId, range }) {
+      const { doc } = this.editor.state
+      if (!range || doc.textContent !== range.docText || range.to > doc.content.size) {
+        return false
+      }
+      return this.editor
+        .chain()
+        .setTextSelection({ from: range.from, to: range.to })
+        .startCommentDraft(anchorId)
+        .run()
+    },
     cancelDraft() {
       return this.editor.commands.cancelCommentDraft()
     },
@@ -519,7 +569,7 @@ export default {
     // comments have actually loaded, otherwise we'd wipe every (still-valid)
     // highlight while the collection is empty.
     reconcileCommentMarks() {
-      if (!this.commentsActive || !this.commentsLoaded) {
+      if (!this.commentsActive || !this.commentsLoaded || !this.editable) {
         return
       }
       const known = new Set(this.knownAnchorIds)
@@ -533,7 +583,7 @@ export default {
         })
       })
       orphans.forEach((id) => this.editor.commands.unsetCommentMarkById(id))
-      this.commentsController.reanchorContentNode(this.commentContentNodeUri)
+      this.commentsController.scheduleReanchor(this.commentContentNodeUri)
     },
     applyActiveCommentStyling() {
       if (!this.commentsActive) {
@@ -581,6 +631,12 @@ export default {
 <style scoped lang="scss">
 @use 'vuetify/settings';
 @use 'sass:map';
+
+// the menu is appended outside the card (see bubbleMenuContainer)
+.ec-tiptap-bubble-menu {
+  /* above the app bar and navigation drawers (Vuetify ~1004-1006), below dialogs (2400) */
+  z-index: 1010;
+}
 
 div.editor:deep(p.is-editor-empty:first-child::before) {
   content: attr(data-placeholder);
@@ -638,6 +694,7 @@ div.editor:deep(.editor__content .ProseMirror) {
   color: rgba(0, 0, 0, 0.87);
   line-height: 1.5;
   overflow-wrap: anywhere;
+  font-feature-settings: inherit;
 }
 
 .v-theme--light.v-input--is-disabled div.editor:deep(.editor__content .ProseMirror) {

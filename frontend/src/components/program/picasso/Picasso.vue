@@ -59,6 +59,7 @@ Listing all given activity schedule entries in a calendar view.
             :date="date"
             :period="period"
             :readonly="!editable || !canEditResponsibles"
+            @readonly-click="showReminder('dayResponsibles')"
           />
         </slot>
       </template>
@@ -68,6 +69,7 @@ Listing all given activity schedule entries in a calendar view.
         <PicassoEntry
           :schedule-entry="event"
           :editable="editable"
+          :show-physical-activity-duration="showPhysicalActivityDuration"
           @start-resize="startResize(event)"
           @finish-edit="reloadScheduleEntries"
         />
@@ -93,7 +95,7 @@ import DayResponsibles from './DayResponsibles.vue'
 import { ONE_DAY_IN_MILLISECONDS } from '@/helpers/vCalendarDragAndDrop.js'
 import { errorToMultiLineToast } from '@/components/toast/toasts'
 import PicassoEntry from './PicassoEntry.vue'
-import { useToast } from 'vue-toastification'
+import { useToast } from '@/components/toast/useToast.js'
 
 export default {
   name: 'Picasso',
@@ -107,6 +109,7 @@ export default {
     canEditResponsibles: { default: true },
   },
   props: {
+    showPhysicalActivityDuration: { type: Boolean, default: false },
     // period for which to show picasso
     period: {
       type: Object,
@@ -311,6 +314,7 @@ export default {
       events,
       preventMiddleButtonFromStartingScrollBehaviour,
       getEventColor,
+      showReminder,
     }
   },
   data() {

@@ -2,14 +2,16 @@
   <v-tooltip :disabled="tooltip == ''" location="bottom">
     <template #activator="{ props }">
       <v-btn
-        :icon="modelValue ? 'mdi-lock-open-variant' : 'mdi-lock'"
+        icon
         :aria-label="tooltip"
         :aria-disabled="disabledForGuest"
         size="small"
         :class="{ 'e-shake-lock': shake }"
         v-bind="props"
         @click="onClick"
-      />
+      >
+        <v-icon :icon="modelValue ? 'mdi-lock-open-variant' : 'mdi-lock'" size="small" />
+      </v-btn>
     </template>
     <span>{{ tooltip }}</span>
   </v-tooltip>
@@ -41,11 +43,11 @@ export default {
   emits: ['click'],
   computed: {
     tooltip() {
-      if (this.disabledForGuest) {
-        return this.$t('components.generic.lockButton.guestsCannotEdit')
-      }
       if (this.message) {
         return this.message
+      }
+      if (this.disabledForGuest) {
+        return this.$t('components.generic.lockButton.guestsCannotEdit')
       }
       if (!this.modelValue) {
         return this.$t('components.generic.lockButton.clickToUnlock')

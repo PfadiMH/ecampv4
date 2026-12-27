@@ -28,12 +28,12 @@
 
 <script>
 import DialogBase from '@/components/dialog/DialogBase.vue'
-import campCollaborationDisplayName from '@/common/helpers/campCollaborationDisplayName.js'
+import campCollaborationDisplayName from '@/helpers/campCollaborationDisplayName.js'
 import { errorToMultiLineToast } from '@/components/toast/toasts'
 import PopoverPrompt from '@/components/prompt/PopoverPrompt.vue'
 import isOwnCampCollaboration from './isOwnCampCollaboration.js'
-import campShortTitle from '@/common/helpers/campShortTitle.js'
-import { useToast } from 'vue-toastification'
+import campShortTitle from '@/helpers/campShortTitle.js'
+import { useToast } from '@/components/toast/useToast.js'
 
 export default {
   name: 'PromptCollaboratorDeactivate',
@@ -83,10 +83,7 @@ export default {
         if (!this.isOwnCampCollaboration) {
           return
         }
-        this.api
-          .get()
-          .camps({ campCollaborator: this.$store.getters.getLoggedInUser?._meta.self })
-          .$reload()
+        this.$store.getters.getLoggedInUser?.camps().$reload()
         this.$router.push({ name: 'camps' })
       })
 

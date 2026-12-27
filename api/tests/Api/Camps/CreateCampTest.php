@@ -40,6 +40,35 @@ class CreateCampTest extends ECampApiTestCase {
         ]));
     }
 
+    public function testCreateCampPurgesCacheTags() {
+        $client = static::createClientWithCredentials();
+        $cacheManager = $this->mockCacheManager();
+
+        $response = $client->request('POST', '/camps', ['json' => $this->getExampleWritePayload()]);
+
+        $this->assertResponseStatusCodeSame(201);
+
+        $user = static::getFixture('user1manager');
+        $campId = $response->toArray()['id'];
+        $periodId = $response->toArray()['_embedded']['periods'][0]['id'];
+        self::assertEqualsCanonicalizing([
+            '/camps',
+            '/periods',
+            '/days',
+            '/periods/'.$periodId.'/days',
+            '/camp_collaborations',
+            '/camps/'.$campId.'/camp_collaborations',
+            '/material_lists',
+            $campId.'#periods',
+            $campId.'#campCollaborations',
+            $campId.'#materialLists',
+            $periodId.'#days',
+            $user->getId().'#collaborations',
+            $user->getId().'#ownedCamps',
+            $user->getId().'^camps',
+        ], $cacheManager->getInvalidatedTags());
+    }
+
     public function testCreateCampDoesntExposeCampPrototypeId() {
         $response = static::createClientWithCredentials()->request('POST', '/camps', ['json' => $this->getExampleWritePayload()]);
 
@@ -782,7 +811,7 @@ class CreateCampTest extends ECampApiTestCase {
                         'key' => 'symfony.component.validator.constraints.length',
                         'parameters' => [
                             'value' => '"This camp name has 33 characters!"',
-                            'limit' => '32',
+                            'limit' => 32,
                         ],
                         'translations' => [
                             'en' => 'This value is too long. It should have 32 characters or less.',
@@ -825,7 +854,7 @@ class CreateCampTest extends ECampApiTestCase {
 
     #[\Override]
     public function getExampleWritePayload($attributes = [], $except = []) {
-        return $this->getExamplePayload(Camp::class, Post::class, $attributes, ['campPrototype'], $except);
+        return $this->getExamplePayload(Camp::class, Post::class, $attributes, ['campPrototype', 'hitobitoProvider', 'hitobitoEventId'], $except);
     }
 
     public function getExampleReadPayload($attributes = [], $except = []) {
@@ -833,7 +862,7 @@ class CreateCampTest extends ECampApiTestCase {
             Camp::class,
             Get::class,
             $attributes,
-            ['periods', 'sharedBy', 'sharedSince'],
+            ['periods', 'sharedBy', 'sharedSince', 'hitobitoProvider', 'hitobitoEventId'],
             $except
         );
     }

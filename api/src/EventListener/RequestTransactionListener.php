@@ -16,6 +16,8 @@ use Symfony\Contracts\Service\ResetInterface;
  * Wraps a database transaction around all SQL statements in the whole request.
  */
 final readonly class RequestTransactionListener implements EventSubscriberInterface, ResetInterface {
+    public const RESUME_TRANSACTION_PRIORITY = 191;
+
     private \SplStack $transactionLevelStack;
 
     public function __construct(
@@ -44,7 +46,13 @@ final readonly class RequestTransactionListener implements EventSubscriberInterf
             // - KernelEvents::RESPONSE
             //    -> Noop
 
-            KernelEvents::REQUEST => ['startTransaction', 251],
+            // startTransaction runs before the CORS listener (250), which answers
+            // preflight requests early. resumeTransactionAfterIdleClose runs right after
+            // Symfony's IdleConnection listener (192), see there.
+            KernelEvents::REQUEST => [
+                ['startTransaction', 251],
+                ['resumeTransactionAfterIdleClose', self::RESUME_TRANSACTION_PRIORITY],
+            ],
             KernelEvents::RESPONSE => ['commitTransaction', 10],
             KernelEvents::EXCEPTION => ['rollbackTransaction', 11],
         ];
@@ -65,6 +73,31 @@ final readonly class RequestTransactionListener implements EventSubscriberInterf
             'level' => $this->entityManager->getConnection()->getTransactionNestingLevel(),
             'rollbacked' => false,
         ]);
+    }
+
+    /**
+     * Symfony's IdleConnection listener (DoctrineBundle idle_connection_ttl, default
+     * 600 s) closes a connection that was idle for too long. In FrankenPHP worker mode
+     * this happens on the first request after an idle period, after startTransaction
+     * already ran, and closing drops the transaction (nesting level 0). No query has run
+     * yet at this point, so simply start the transaction again on the new connection.
+     *
+     * @throws Exception
+     */
+    public function resumeTransactionAfterIdleClose(KernelEvent $event): void {
+        if (HttpKernelInterface::MAIN_REQUEST != $event->getRequestType()) {
+            return;
+        }
+        if ($this->transactionLevelStack->isEmpty()) {
+            return;
+        }
+        $connection = $this->entityManager->getConnection();
+        if ($connection->isTransactionActive()) {
+            return;
+        }
+        $connection->beginTransaction();
+        $transactionLevel = (object) $this->transactionLevelStack->top();
+        $transactionLevel->level = $connection->getTransactionNestingLevel();
     }
 
     /**

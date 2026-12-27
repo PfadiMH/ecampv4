@@ -2,8 +2,7 @@
 
 namespace App\Entity;
 
-use ApiPlatform\Doctrine\Orm\Filter\SearchFilter;
-use ApiPlatform\Metadata\ApiFilter;
+use ApiPlatform\Doctrine\Orm\Filter\IriFilter;
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
@@ -12,10 +11,12 @@ use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Link;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
+use ApiPlatform\Metadata\QueryParameter;
 use ApiPlatform\OpenApi\Model\Operation as OpenApiOperation;
 use App\InputFilter;
 use App\Repository\CampCollaborationRepository;
 use App\State\CampCollaborationCreateProcessor;
+use App\State\CampCollaborationRemoveProcessor;
 use App\State\CampCollaborationResendInvitationProcessor;
 use App\State\CampCollaborationUpdateProcessor;
 use App\Validator\AllowTransition\AssertAllowTransitions;
@@ -35,7 +36,10 @@ use Symfony\Component\Validator\Constraints as Assert;
     operations: [
         new Get(
             normalizationContext: self::ITEM_NORMALIZATION_CONTEXT,
-            security: 'is_granted("CAMP_COLLABORATOR", object) or is_granted("CAMP_IS_PUBLIC", object)'
+            security: 'is_granted("CAMP_COLLABORATOR", object) or is_granted("CAMP_IS_PUBLIC", object)',
+            extraProperties: [
+                'http_cache' => ['mode' => 'shared', 'security_delegate' => 'object.getCamp()'],
+            ]
         ),
         new Patch(
             normalizationContext: self::ITEM_NORMALIZATION_CONTEXT,
@@ -47,7 +51,8 @@ use Symfony\Component\Validator\Constraints as Assert;
         new Delete(
             security: 'is_granted("CAMP_MANAGE_COLLABORATORS", object)',
             validationContext: ['groups' => ['delete']],
-            validate: true
+            validate: true,
+            processor: CampCollaborationRemoveProcessor::class
         ),
         new Patch(
             uriTemplate: 'camp_collaborations/{id}/'.self::RESEND_INVITATION,
@@ -59,7 +64,14 @@ use Symfony\Component\Validator\Constraints as Assert;
         ),
         new GetCollection(
             normalizationContext: self::COLLECTION_NORMALIZATION_CONTEXT,
-            security: 'is_fully_authenticated()'
+            security: 'is_fully_authenticated()',
+            parameters: [
+                'camp' => new QueryParameter(filter: new IriFilter()),
+                'activityResponsibles.activity' => new QueryParameter(filter: new IriFilter(), property: 'activityResponsibles.activity'),
+            ],
+            extraProperties: [
+                'scoping_filters' => ['camp', 'activityResponsibles.activity'],
+            ]
         ),
         new GetCollection(
             uriTemplate: self::CAMP_SUBRESOURCE_URI_TEMPLATE,
@@ -72,7 +84,11 @@ use Symfony\Component\Validator\Constraints as Assert;
                 ),
             ],
             normalizationContext: self::COLLECTION_NORMALIZATION_CONTEXT,
-            security: 'is_fully_authenticated()'
+            security: 'is_fully_authenticated()',
+            extraProperties: [
+                'filter_by_current_user' => false,
+                'http_cache' => ['mode' => 'shared', 'security_delegate' => 'camp'],
+            ]
         ),
         new Post(
             openapi: new OpenApiOperation(description: 'Also sends an invitation email to the inviteEmail address, if specified.'),
@@ -85,7 +101,6 @@ use Symfony\Component\Validator\Constraints as Assert;
     normalizationContext: ['groups' => ['read']],
     denormalizationContext: ['groups' => ['write']],
 )]
-#[ApiFilter(filterClass: SearchFilter::class, properties: ['camp', 'activityResponsibles.activity'])]
 #[UniqueEntity(
     fields: ['user', 'camp'],
     message: 'This user is already present in the camp.',
@@ -109,7 +124,7 @@ class CampCollaboration extends BaseEntity implements BelongsToCampInterface {
         'swagger_definition_name' => 'read',
     ];
     public const COLLECTION_NORMALIZATION_CONTEXT = [
-        'groups' => ['read', 'CampCollaboration:Camp', 'CampCollaboration:User'],
+        'groups' => ['read', 'CampCollaboration:User'],
     ];
     public const RESEND_INVITATION = 'resend_invitation';
 
@@ -255,13 +270,6 @@ class CampCollaboration extends BaseEntity implements BelongsToCampInterface {
     }
 
     public function getCamp(): ?Camp {
-        return $this->camp;
-    }
-
-    #[ApiProperty(readableLink: true)]
-    #[SerializedName('camp')]
-    #[Groups('CampCollaboration:Camp')]
-    public function getEmbeddedCamp(): ?Camp {
         return $this->camp;
     }
 

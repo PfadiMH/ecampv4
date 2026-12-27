@@ -38,7 +38,7 @@ describe('TiptapEditor', () => {
     expect(last).toContain('abc')
     // The emitted value must match the editor's actual current HTML, not a
     // stale snapshot from an earlier keystroke.
-    expect(last).toBe(wrapper.vm.html())
+    expect(last).toBe(wrapper.vm.getHtml())
   })
 
   it('reflects the full text after several content changes', async () => {
@@ -61,7 +61,7 @@ describe('TiptapEditor', () => {
     wrapper = mountEditor({
       modelValue: '<p>one <span data-comment-id="a1">two</span> three</p>',
     })
-    expect(wrapper.vm.html()).toContain('data-comment-id="a1"')
+    expect(wrapper.vm.getHtml()).toContain('data-comment-id="a1"')
   })
 
   describe('inline comment drafts', () => {
@@ -102,7 +102,7 @@ describe('TiptapEditor', () => {
         })
       )
       // the highlight is decoration-only: the savable HTML carries no anchor
-      expect(wrapper.vm.html()).not.toContain('data-comment-id')
+      expect(wrapper.vm.getHtml()).not.toContain('data-comment-id')
     })
 
     it('committing the draft persists the anchor; cancelling never does', async () => {
@@ -112,7 +112,7 @@ describe('TiptapEditor', () => {
       wrapper.vm.addCommentOnSelection()
 
       wrapper.vm.commitDraft()
-      expect(wrapper.vm.html()).toContain('data-comment-id')
+      expect(wrapper.vm.getHtml()).toContain('data-comment-id')
     })
 
     it('does not start a draft when the controller refuses (another draft has text)', () => {
@@ -124,7 +124,7 @@ describe('TiptapEditor', () => {
       wrapper.vm.addCommentOnSelection()
 
       wrapper.vm.commitDraft()
-      expect(wrapper.vm.html()).not.toContain('data-comment-id')
+      expect(wrapper.vm.getHtml()).not.toContain('data-comment-id')
     })
   })
 })
@@ -146,6 +146,14 @@ function hasBubbleMenu(wrapper) {
 }
 
 describe('TiptapEditor', () => {
+  it('passes autofocus on to tiptap, which focuses once the editor is attached', () => {
+    expect(mountEditor({ autofocus: 'end' }).vm.editor.options.autofocus).toBe('end')
+  })
+
+  it('does not autofocus by default', () => {
+    expect(mountEditor().vm.editor.options.autofocus).toBe(false)
+  })
+
   it('creates no bubble menu without the extensions', () => {
     expect(hasBubbleMenu(mountEditor({ withExtensions: false }))).toBe(false)
   })
@@ -178,5 +186,17 @@ describe('TiptapEditor', () => {
     await wrapper.setProps({ editable: false })
 
     expect(wrapper.vm.editor.isEditable).toBe(false)
+  })
+
+  it('emits the current content on consecutive edits within the same frame', () => {
+    const wrapper = mountEditor()
+
+    wrapper.vm.editor.commands.insertContent('a')
+    wrapper.vm.editor.commands.insertContent('b')
+
+    expect(wrapper.emitted('tiptapUpdate').map(([html]) => html)).toEqual([
+      '<p>a</p>',
+      '<p>ab</p>',
+    ])
   })
 })
