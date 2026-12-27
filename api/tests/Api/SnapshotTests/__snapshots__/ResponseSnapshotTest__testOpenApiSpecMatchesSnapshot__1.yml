@@ -5659,6 +5659,7 @@ components:
             The role that this person has in the camp. Depending on the role, the collaborator might have
             different access rights. There must always be at least one manager in a camp.
           enum:
+            - contributor
             - guest
             - manager
             - member
@@ -5724,6 +5725,7 @@ components:
             The role that this person has in the camp. Depending on the role, the collaborator might have
             different access rights. There must always be at least one manager in a camp.
           enum:
+            - contributor
             - guest
             - manager
             - member
@@ -5803,6 +5805,7 @@ components:
             The role that this person has in the camp. Depending on the role, the collaborator might have
             different access rights. There must always be at least one manager in a camp.
           enum:
+            - contributor
             - guest
             - manager
             - member
@@ -5882,6 +5885,7 @@ components:
             The role that this person has in the camp. Depending on the role, the collaborator might have
             different access rights. There must always be at least one manager in a camp.
           enum:
+            - contributor
             - guest
             - manager
             - member
@@ -5961,6 +5965,7 @@ components:
             The role that this person has in the camp. Depending on the role, the collaborator might have
             different access rights. There must always be at least one manager in a camp.
           enum:
+            - contributor
             - guest
             - manager
             - member
@@ -6098,6 +6103,7 @@ components:
             The role that this person has in the camp. Depending on the role, the collaborator might have
             different access rights. There must always be at least one manager in a camp.
           enum:
+            - contributor
             - guest
             - manager
             - member
@@ -6142,6 +6148,7 @@ components:
             The role that this person has in the camp. Depending on the role, the collaborator might have
             different access rights. There must always be at least one manager in a camp.
           enum:
+            - contributor
             - guest
             - manager
             - member
@@ -6186,6 +6193,7 @@ components:
             The role that this person has in the camp. Depending on the role, the collaborator might have
             different access rights. There must always be at least one manager in a camp.
           enum:
+            - contributor
             - guest
             - manager
             - member
@@ -6233,6 +6241,7 @@ components:
             The role that this person has in the camp. Depending on the role, the collaborator might have
             different access rights. There must always be at least one manager in a camp.
           enum:
+            - contributor
             - guest
             - manager
             - member
@@ -6301,6 +6310,7 @@ components:
             The role that this person has in the camp. Depending on the role, the collaborator might have
             different access rights. There must always be at least one manager in a camp.
           enum:
+            - contributor
             - guest
             - manager
             - member
@@ -6380,6 +6390,7 @@ components:
             The role that this person has in the camp. Depending on the role, the collaborator might have
             different access rights. There must always be at least one manager in a camp.
           enum:
+            - contributor
             - guest
             - manager
             - member
@@ -6459,6 +6470,7 @@ components:
             The role that this person has in the camp. Depending on the role, the collaborator might have
             different access rights. There must always be at least one manager in a camp.
           enum:
+            - contributor
             - guest
             - manager
             - member
@@ -6538,6 +6550,7 @@ components:
             The role that this person has in the camp. Depending on the role, the collaborator might have
             different access rights. There must always be at least one manager in a camp.
           enum:
+            - contributor
             - guest
             - manager
             - member
@@ -6672,6 +6685,7 @@ components:
             The role that this person has in the camp. Depending on the role, the collaborator might have
             different access rights. There must always be at least one manager in a camp.
           enum:
+            - contributor
             - guest
             - manager
             - member
@@ -6716,6 +6730,7 @@ components:
             The role that this person has in the camp. Depending on the role, the collaborator might have
             different access rights. There must always be at least one manager in a camp.
           enum:
+            - contributor
             - guest
             - manager
             - member
@@ -10626,6 +10641,24 @@ components:
             The activity this comment belongs to. If the comment is a reply, this is automatically
             inherited from the replied comment.
           example: /activities/1a2b3c4d
+        anchorId:
+          description: |-
+            PfadiMH fork: the id of the TipTap comment mark (span[data-comment-id]) in the
+            content node's rich text that anchors this thread.
+          example: c1a2b3c4d5e6
+          maxLength: 36
+          type:
+            - 'null'
+            - string
+        anchorText:
+          description: |-
+            PfadiMH fork: snapshot of the commented text, shown in the thread and used to
+            describe the anchor when the mark was deleted from the text.
+          example: 'the sentence that was commented on'
+          maxLength: 255
+          type:
+            - 'null'
+            - string
         author:
           anyOf:
             -
@@ -10643,6 +10676,17 @@ components:
             The camp this comment belongs to. Can be left out on a reply, which always belongs to
             the camp of the comment it replies to.
           example: /camps/1a2b3c4d
+        contentNode:
+          anyOf:
+            -
+              $ref: '#/components/schemas/ContentNode-create_write'
+            -
+              type: 'null'
+          description: |-
+            PfadiMH fork: inline (Google-Docs-style) comments. The content node whose rich
+            text carries the TipTap comment mark that anchors this thread. Null for plain
+            activity-level comments. Only set on the root comment of a thread.
+          example: /content_node/single_texts/1a2b3c4d
         orphanDescription:
           description: |-
             Persisted description of the context where the comment was originally written. Only
@@ -10688,6 +10732,24 @@ components:
             The activity this comment belongs to. If the comment is a reply, this is automatically
             inherited from the replied comment.
           example: /activities/1a2b3c4d
+        anchorId:
+          description: |-
+            PfadiMH fork: the id of the TipTap comment mark (span[data-comment-id]) in the
+            content node's rich text that anchors this thread.
+          example: c1a2b3c4d5e6
+          maxLength: 36
+          type:
+            - 'null'
+            - string
+        anchorText:
+          description: |-
+            PfadiMH fork: snapshot of the commented text, shown in the thread and used to
+            describe the anchor when the mark was deleted from the text.
+          example: 'the sentence that was commented on'
+          maxLength: 255
+          type:
+            - 'null'
+            - string
         author:
           anyOf:
             -
@@ -10705,6 +10767,17 @@ components:
             The camp this comment belongs to. Can be left out on a reply, which always belongs to
             the camp of the comment it replies to.
           example: /camps/1a2b3c4d
+        contentNode:
+          anyOf:
+            -
+              $ref: '#/components/schemas/ContentNode-create_write'
+            -
+              type: 'null'
+          description: |-
+            PfadiMH fork: inline (Google-Docs-style) comments. The content node whose rich
+            text carries the TipTap comment mark that anchors this thread. Null for plain
+            activity-level comments. Only set on the root comment of a thread.
+          example: /content_node/single_texts/1a2b3c4d
         orphanDescription:
           description: |-
             Persisted description of the context where the comment was originally written. Only
@@ -10746,6 +10819,24 @@ components:
           type:
             - 'null'
             - string
+        anchorId:
+          description: |-
+            PfadiMH fork: the id of the TipTap comment mark (span[data-comment-id]) in the
+            content node's rich text that anchors this thread.
+          example: c1a2b3c4d5e6
+          maxLength: 36
+          type:
+            - 'null'
+            - string
+        anchorText:
+          description: |-
+            PfadiMH fork: snapshot of the commented text, shown in the thread and used to
+            describe the anchor when the mark was deleted from the text.
+          example: 'the sentence that was commented on'
+          maxLength: 255
+          type:
+            - 'null'
+            - string
         author:
           description: |-
             The camp collaboration of the person who wrote the comment. Null once that person is
@@ -10783,6 +10874,16 @@ components:
             type: string
           readOnly: true
           type: array
+        contentNode:
+          description: |-
+            PfadiMH fork: inline (Google-Docs-style) comments. The content node whose rich
+            text carries the TipTap comment mark that anchors this thread. Null for plain
+            activity-level comments. Only set on the root comment of a thread.
+          example: /content_node/single_texts/1a2b3c4d
+          format: iri-reference
+          type:
+            - 'null'
+            - string
         createTime:
           format: date-time
           readOnly: true
@@ -10857,6 +10958,22 @@ components:
           type:
             - 'null'
             - string
+        anchorId:
+          description: |-
+            PfadiMH fork: the id of the TipTap comment mark (span[data-comment-id]) in the
+            content node's rich text that anchors this thread.
+          example: c1a2b3c4d5e6
+          type:
+            - 'null'
+            - string
+        anchorText:
+          description: |-
+            PfadiMH fork: snapshot of the commented text, shown in the thread and used to
+            describe the anchor when the mark was deleted from the text.
+          example: 'the sentence that was commented on'
+          type:
+            - 'null'
+            - string
         author:
           description: |-
             The camp collaboration of the person who wrote the comment. Null once that person is
@@ -10894,6 +11011,16 @@ components:
             type: string
           readOnly: true
           type: array
+        contentNode:
+          description: |-
+            PfadiMH fork: inline (Google-Docs-style) comments. The content node whose rich
+            text carries the TipTap comment mark that anchors this thread. Null for plain
+            activity-level comments. Only set on the root comment of a thread.
+          example: /content_node/single_texts/1a2b3c4d
+          format: iri-reference
+          type:
+            - 'null'
+            - string
         createTime:
           format: date-time
           readOnly: true
@@ -10952,6 +11079,26 @@ components:
         A Comment someone left on an activity, to give feedback on the planned programme,
         for notes which are only relevant during camp planning, or for other communication.
       properties:
+        anchorText:
+          description: |-
+            PfadiMH fork: snapshot of the commented text, shown in the thread and used to
+            describe the anchor when the mark was deleted from the text.
+          example: 'the sentence that was commented on'
+          maxLength: 255
+          type:
+            - 'null'
+            - string
+        contentNode:
+          anyOf:
+            -
+              $ref: '#/components/schemas/ContentNode-update'
+            -
+              type: 'null'
+          description: |-
+            PfadiMH fork: inline (Google-Docs-style) comments. The content node whose rich
+            text carries the TipTap comment mark that anchors this thread. Null for plain
+            activity-level comments. Only set on the root comment of a thread.
+          example: /content_node/single_texts/1a2b3c4d
         resolved:
           description: |-
             Write-only flag for resolving (true) or reopening (false) a thread. Only the root
@@ -10977,6 +11124,24 @@ components:
             The activity this comment belongs to. If the comment is a reply, this is automatically
             inherited from the replied comment.
           example: /activities/1a2b3c4d
+        anchorId:
+          description: |-
+            PfadiMH fork: the id of the TipTap comment mark (span[data-comment-id]) in the
+            content node's rich text that anchors this thread.
+          example: c1a2b3c4d5e6
+          maxLength: 36
+          type:
+            - 'null'
+            - string
+        anchorText:
+          description: |-
+            PfadiMH fork: snapshot of the commented text, shown in the thread and used to
+            describe the anchor when the mark was deleted from the text.
+          example: 'the sentence that was commented on'
+          maxLength: 255
+          type:
+            - 'null'
+            - string
         author:
           anyOf:
             -
@@ -10994,6 +11159,17 @@ components:
             The camp this comment belongs to. Can be left out on a reply, which always belongs to
             the camp of the comment it replies to.
           example: /camps/1a2b3c4d
+        contentNode:
+          anyOf:
+            -
+              $ref: '#/components/schemas/ContentNode.html-create_write'
+            -
+              type: 'null'
+          description: |-
+            PfadiMH fork: inline (Google-Docs-style) comments. The content node whose rich
+            text carries the TipTap comment mark that anchors this thread. Null for plain
+            activity-level comments. Only set on the root comment of a thread.
+          example: /content_node/single_texts/1a2b3c4d
         orphanDescription:
           description: |-
             Persisted description of the context where the comment was originally written. Only
@@ -11038,6 +11214,24 @@ components:
           type:
             - 'null'
             - string
+        anchorId:
+          description: |-
+            PfadiMH fork: the id of the TipTap comment mark (span[data-comment-id]) in the
+            content node's rich text that anchors this thread.
+          example: c1a2b3c4d5e6
+          maxLength: 36
+          type:
+            - 'null'
+            - string
+        anchorText:
+          description: |-
+            PfadiMH fork: snapshot of the commented text, shown in the thread and used to
+            describe the anchor when the mark was deleted from the text.
+          example: 'the sentence that was commented on'
+          maxLength: 255
+          type:
+            - 'null'
+            - string
         author:
           description: |-
             The camp collaboration of the person who wrote the comment. Null once that person is
@@ -11075,6 +11269,16 @@ components:
             type: string
           readOnly: true
           type: array
+        contentNode:
+          description: |-
+            PfadiMH fork: inline (Google-Docs-style) comments. The content node whose rich
+            text carries the TipTap comment mark that anchors this thread. Null for plain
+            activity-level comments. Only set on the root comment of a thread.
+          example: /content_node/single_texts/1a2b3c4d
+          format: iri-reference
+          type:
+            - 'null'
+            - string
         createTime:
           format: date-time
           readOnly: true
@@ -11149,6 +11353,22 @@ components:
           type:
             - 'null'
             - string
+        anchorId:
+          description: |-
+            PfadiMH fork: the id of the TipTap comment mark (span[data-comment-id]) in the
+            content node's rich text that anchors this thread.
+          example: c1a2b3c4d5e6
+          type:
+            - 'null'
+            - string
+        anchorText:
+          description: |-
+            PfadiMH fork: snapshot of the commented text, shown in the thread and used to
+            describe the anchor when the mark was deleted from the text.
+          example: 'the sentence that was commented on'
+          type:
+            - 'null'
+            - string
         author:
           description: |-
             The camp collaboration of the person who wrote the comment. Null once that person is
@@ -11186,6 +11406,16 @@ components:
             type: string
           readOnly: true
           type: array
+        contentNode:
+          description: |-
+            PfadiMH fork: inline (Google-Docs-style) comments. The content node whose rich
+            text carries the TipTap comment mark that anchors this thread. Null for plain
+            activity-level comments. Only set on the root comment of a thread.
+          example: /content_node/single_texts/1a2b3c4d
+          format: iri-reference
+          type:
+            - 'null'
+            - string
         createTime:
           format: date-time
           readOnly: true
@@ -11333,6 +11563,69 @@ components:
               - propertyPath
             type: object
           type: array
+      type: object
+    ContentNode-create_write:
+      description: |-
+        A piece of information that is part of a programme. ContentNodes may store content such as
+        one or multiple free text fields, or any other necessary data. Content nodes may also be used
+        to define layouts. For this purpose, a content node may offer so-called slots, into which other
+        content nodes may be inserted. In return, a content node may be nested inside a slot in a parent
+        container content node. This way, a tree of content nodes makes up a complete programme.
+      properties:
+        contentType:
+          $ref: '#/components/schemas/ContentType-create_write'
+          description: |-
+            Defines the type of this content node. There is a fixed list of types that are implemented
+            in eCamp. Depending on the type, different content data and different slots may be allowed
+            in a content node. The content type may not be changed once the content node is created.
+          example: /content_types/1a2b3c4d
+        data:
+          description: 'Holds the actual data of the content node.'
+          example:
+            text: 'dummy text'
+          items: []
+          type:
+            - array
+            - 'null'
+        instanceName:
+          description: |-
+            An optional name for this content node. This is useful when planning e.g. an alternative
+            version of the programme suited for bad weather, in addition to the normal version.
+          example: Schlechtwetterprogramm
+          maxLength: 32
+          type:
+            - 'null'
+            - string
+        parent:
+          anyOf:
+            -
+              $ref: '#/components/schemas/ContentNode-create_write'
+            -
+              type: 'null'
+          description: |-
+            The parent to which this content node belongs. Is null in case this content node is the
+            root of a content node tree. For non-root content nodes, the parent can be changed, as long
+            as the new parent is in the same camp as the old one.
+          example: /content_nodes/1a2b3c4d
+        position:
+          default: -1
+          description: |-
+            A whole number used for ordering multiple content nodes that are in the same slot of the
+            same parent. The API does not guarantee the uniqueness of parent+slot+position.
+          example: '0'
+          type: integer
+        slot:
+          description: |-
+            The name of the slot in the parent in which this content node resides. The valid slot names
+            are defined by the content type of the parent.
+          example: '1'
+          maxLength: 32
+          type:
+            - 'null'
+            - string
+      required:
+        - contentType
+        - position
       type: object
     ContentNode-read:
       description: |-
@@ -11613,6 +11906,14 @@ components:
         - position
         - root
       type: object
+    ContentNode-update:
+      description: |-
+        A piece of information that is part of a programme. ContentNodes may store content such as
+        one or multiple free text fields, or any other necessary data. Content nodes may also be used
+        to define layouts. For this purpose, a content node may offer so-called slots, into which other
+        content nodes may be inserted. In return, a content node may be nested inside a slot in a parent
+        container content node. This way, a tree of content nodes makes up a complete programme.
+      type: object
     ContentNode-write:
       description: |-
         A piece of information that is part of a programme. ContentNodes may store content such as
@@ -11784,6 +12085,69 @@ components:
             - 'null'
             - string
       required:
+        - position
+      type: object
+    ContentNode.html-create_write:
+      description: |-
+        A piece of information that is part of a programme. ContentNodes may store content such as
+        one or multiple free text fields, or any other necessary data. Content nodes may also be used
+        to define layouts. For this purpose, a content node may offer so-called slots, into which other
+        content nodes may be inserted. In return, a content node may be nested inside a slot in a parent
+        container content node. This way, a tree of content nodes makes up a complete programme.
+      properties:
+        contentType:
+          $ref: '#/components/schemas/ContentType.html-create_write'
+          description: |-
+            Defines the type of this content node. There is a fixed list of types that are implemented
+            in eCamp. Depending on the type, different content data and different slots may be allowed
+            in a content node. The content type may not be changed once the content node is created.
+          example: /content_types/1a2b3c4d
+        data:
+          description: 'Holds the actual data of the content node.'
+          example:
+            text: 'dummy text'
+          items: []
+          type:
+            - array
+            - 'null'
+        instanceName:
+          description: |-
+            An optional name for this content node. This is useful when planning e.g. an alternative
+            version of the programme suited for bad weather, in addition to the normal version.
+          example: Schlechtwetterprogramm
+          maxLength: 32
+          type:
+            - 'null'
+            - string
+        parent:
+          anyOf:
+            -
+              $ref: '#/components/schemas/ContentNode.html-create_write'
+            -
+              type: 'null'
+          description: |-
+            The parent to which this content node belongs. Is null in case this content node is the
+            root of a content node tree. For non-root content nodes, the parent can be changed, as long
+            as the new parent is in the same camp as the old one.
+          example: /content_nodes/1a2b3c4d
+        position:
+          default: -1
+          description: |-
+            A whole number used for ordering multiple content nodes that are in the same slot of the
+            same parent. The API does not guarantee the uniqueness of parent+slot+position.
+          example: '0'
+          type: integer
+        slot:
+          description: |-
+            The name of the slot in the parent in which this content node resides. The valid slot names
+            are defined by the content type of the parent.
+          example: '1'
+          maxLength: 32
+          type:
+            - 'null'
+            - string
+      required:
+        - contentType
         - position
       type: object
     ContentNode.html-read:
@@ -23497,11 +23861,7 @@ components:
                   type: object
               type: object
           type: object
-  securitySchemes:
-    JWT:
-      bearerFormat: JWT
-      scheme: bearer
-      type: http
+  securitySchemes: []
 info:
   description: ''
   title: 'eCamp v3'
@@ -24704,39 +25064,24 @@ paths:
         - ResetPassword
   /authentication_token:
     post:
-      description: 'Creates a user token.'
-      operationId: login_check_post
+      operationId: postCredentials
       requestBody:
         content:
           application/json:
             schema:
-              properties:
-                identifier:
-                  nullable: false
-                  type: string
-                password:
-                  nullable: false
-                  type: string
-              required:
-                - identifier
-                - password
-              type: object
-        description: 'The login data'
-        required: true
+              $ref: '#/components/schemas/Credentials'
+          application/ld+json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+        description: 'Generate new JWT Token by logging in'
+        required: false
       responses:
-        200:
-          content:
-            application/json:
-              schema:
-                properties:
-                  token: { nullable: false, readOnly: true, type: string }
-                required:
-                  - token
-                type: object
-          description: 'User token created'
-      summary: 'Creates a user token.'
+        204:
+          description: 'Get a JWT token split across the two cookies example_com_jwt_hp and example_com_jwt_s. Also returns a refresh token in example_com_refresh_token'
+      summary: 'Log in using email and password.'
       tags:
-        - 'Login Check'
+        - Login
+    ref: 'JWT Token'
   /camp_collaborations:
     get:
       description: 'Retrieves the collection of CampCollaboration resources.'
