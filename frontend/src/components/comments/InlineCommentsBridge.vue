@@ -69,10 +69,16 @@ export default {
         ...this.extraAnchorIds,
       ].filter(Boolean)
     },
+    // Every anchor that still has a comment anywhere in the camp. Editors strip
+    // marks whose id is not in here, so this must not be limited to the current
+    // activity: on an activity switch the previous activity's editors are still
+    // mounted while the threads already belong to the new one.
     allAnchorIds() {
-      return [...this.threads.map((t) => t.anchorId), ...this.extraAnchorIds].filter(
-        Boolean
-      )
+      if (this.comments._meta.loading) return [...this.extraAnchorIds].filter(Boolean)
+      const campAnchorIds = this.comments.items
+        .filter((comment) => typeof comment.parent !== 'function')
+        .map((comment) => comment.anchorId)
+      return [...campAnchorIds, ...this.extraAnchorIds].filter(Boolean)
     },
     commentsLoaded() {
       return !this.activity._meta.loading && !this.comments._meta.loading

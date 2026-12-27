@@ -146,3 +146,32 @@ describe('campRoleMixin.isOutsider', () => {
     expect(isOutsider([])).toBe(false)
   })
 })
+
+describe('campRoleMixin.provide', () => {
+  // provide() runs once, before the camp collaborations have loaded: the fork's
+  // permission flags must follow later role changes instead of freezing.
+  it('provides canEditResponsibles / canEditSchedule as live refs', async () => {
+    const { reactive, nextTick } = await import('vue')
+    const state = reactive({ role: null })
+    const ctx = reactive({
+      get canEditResponsibles() {
+        return state.role === 'member' || state.role === 'manager'
+      },
+      get canEditSchedule() {
+        return state.role === 'member' || state.role === 'manager'
+      },
+    })
+    const provided = campRoleMixin.provide.call(ctx)
+    expect(provided.canEditResponsibles.value).toBe(false)
+    expect(provided.canEditSchedule.value).toBe(false)
+
+    state.role = 'manager'
+    await nextTick()
+    expect(provided.canEditResponsibles.value).toBe(true)
+    expect(provided.canEditSchedule.value).toBe(true)
+
+    state.role = 'contributor'
+    await nextTick()
+    expect(provided.canEditResponsibles.value).toBe(false)
+  })
+})
